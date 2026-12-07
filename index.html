@@ -306,18 +306,76 @@
           </div>
         </div>
 
-        <!-- CHARTS SECTION (Daily vs Overall % + Daily Trend) -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-            <h3 class="text-sm font-bold text-slate-800 mb-2">กราฟเปรียบเทียบสัดส่วน % (Daily vs Overall ต่อวันทำงาน)</h3>
-            <div class="h-64">
-              <canvas id="pctComparisonChart"></canvas>
+        <!-- LEAVE BY POSITION SUMMARY TABLE -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">ตารางสรุปภาพรวมการลารวมรายวันตามตำแหน่ง (Leave Summary by Position)</h3>
+              <p class="text-xs text-slate-500">สรุปจำนวนวันลา (รายวัน & สะสมช่วง Overall) แยกตามตำแหน่งงาน พร้อมสัดส่วน % เทียบวันทำงาน</p>
             </div>
+            <span id="leavePosBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700"></span>
           </div>
-          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-            <h3 class="text-sm font-bold text-slate-800 mb-2">กราฟแนวโน้มรายวัน (ขาด / ลา / มาสาย)</h3>
-            <div class="h-64">
-              <canvas id="trendChart"></canvas>
+          <div class="table-scroll overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-700 border-b">
+                <tr>
+                  <th class="py-2.5 px-3">ตำแหน่ง (Position)</th>
+                  <th class="py-2.5 px-3">จำนวนพนักงาน</th>
+                  <th class="py-2.5 px-3">ลาวันนี้ (คน/วัน)</th>
+                  <th class="py-2.5 px-3">% ลาวันนี้</th>
+                  <th class="py-2.5 px-3">ลารวมสะสม (วัน)</th>
+                  <th class="py-2.5 px-3">% ลารวมสะสม (ขวา)</th>
+                  <th class="py-2.5 px-3">ขาดงานสะสม (วัน)</th>
+                  <th class="py-2.5 px-3">มาสายสะสม (ครั้ง)</th>
+                </tr>
+              </thead>
+              <tbody id="leaveByPositionBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- EXECUTIVE CHARTS SECTION (3 CHARTS REPLACING OLD 2 CHARTS) -->
+        <div class="space-y-4">
+          <div class="bg-slate-800 text-white px-4 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-extrabold text-xs">EXECUTIVE CHARTS</span>
+              <h3 id="execChartHeaderTitle" class="text-sm font-bold tracking-wide">COMBINED (GMT1 + GMT2)</h3>
+            </div>
+            <span class="text-[11px] text-slate-300">แสดงผลแทน 2 กราฟเดิม (ตามตำแหน่ง + รายวัน / รายสัปดาห์ / รายเดือน)</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- Chart 1: Leave by Position (Bars = Days, Line = % Right Axis) -->
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+              <div class="mb-2">
+                <h4 class="text-sm font-bold text-slate-800">1. กราฟการลารวมรายวันตามตำแหน่ง</h4>
+                <p class="text-[11px] text-slate-500">Leave by Position (แท่ง = วันลา · เส้น = % แกนขวา)</p>
+              </div>
+              <div class="h-72 flex-1">
+                <canvas id="leaveByPositionChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 2: Daily / Weekly / Monthly Leave & Absence Summary -->
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+              <div class="mb-2">
+                <h4 class="text-sm font-bold text-slate-800">2. กราฟสรุปตามรายวัน / สัปดาห์ / เดือน</h4>
+                <p class="text-[11px] text-slate-500">เปรียบเทียบยอด ลา · ขาด · มาสาย (รายวัน / รายสัปดาห์ / รายเดือน)</p>
+              </div>
+              <div class="h-72 flex-1">
+                <canvas id="periodSummaryChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 3: Daily / Weekly / Monthly Attendance & Leave Rate % -->
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+              <div class="mb-2">
+                <h4 class="text-sm font-bold text-slate-800">3. กราฟอัตรา % รายวัน / สัปดาห์ / เดือน</h4>
+                <p class="text-[11px] text-slate-500">สัดส่วน % มาปกติ · % ลา · % ขาด · % สาย แยกรายช่วงเวลา</p>
+              </div>
+              <div class="h-72 flex-1">
+                <canvas id="periodRateChart"></canvas>
+              </div>
             </div>
           </div>
         </div>
@@ -755,8 +813,9 @@
     let empByIdLookup = new Map();
     let pendingRawScansImport = [];
     let pendingEmployeesImport = [];
-    let pctChartInstance = null;
-    let trendChartInstance = null;
+    let leaveByPosChartInstance = null;
+    let periodSummaryChartInstance = null;
+    let periodRateChartInstance = null;
     let searchDebounceTimer = null;
 
     function renderAvatar(emp, sizeClass = "w-9 h-9", textClass = "text-xs") {
@@ -1510,36 +1569,385 @@
         `).join("");
       }
 
-      if (window.Chart) {
-        const pctCtx = document.getElementById("pctComparisonChart").getContext("2d");
-        if (pctChartInstance) pctChartInstance.destroy();
-        pctChartInstance = new Chart(pctCtx, {
-          type: "bar",
-          data: {
-            labels: ["มาสาย (%)", "ขาด/ขาดสแกน (%)", "ลางาน (%)"],
-            datasets: [
-              { label: "Daily (% ต่อวันทำงาน)", data: [Number(dLatePct), Number(dAbsentPct), Number(dLeavePct)], backgroundColor: "#3b82f6" },
-              { label: "Overall (% ต่อวันทำงานสะสม)", data: [Number(overallData.latePct), Number(overallData.absentPct), Number(overallData.leavePct)], backgroundColor: "#10b981" }
-            ]
-          },
-          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { callback: v => v + "%" } } } }
-        });
+      renderLeaveByPositionAndExecutiveCharts(dailyRows, dateStr, overallData);
+    }
 
-        const trendCtx = document.getElementById("trendChart").getContext("2d");
-        if (trendChartInstance) trendChartInstance.destroy();
-        trendChartInstance = new Chart(trendCtx, {
-          type: "line",
-          data: {
-            labels: overallData.dailyTrend.map(t => t.date.slice(5)),
-            datasets: [
-              { label: "มาสาย", data: overallData.dailyTrend.map(t => t.late), borderColor: "#f59e0b", backgroundColor: "#f59e0b", tension: 0.25 },
-              { label: "ขาด/ขาดสแกน", data: overallData.dailyTrend.map(t => t.absent), borderColor: "#ef4444", backgroundColor: "#ef4444", tension: 0.25 },
-              { label: "ลางาน", data: overallData.dailyTrend.map(t => t.leave), borderColor: "#6366f1", backgroundColor: "#6366f1", tension: 0.25 }
-            ]
-          },
-          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+
+    function getWeekStartISO(dateStr) {
+      const d = new Date(dateStr + "T00:00:00");
+      const day = d.getDay(); // 0 = Sun, 1 = Mon
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return toISO(d);
+    }
+
+    function getMonthBoundsISO(dateStr) {
+      const d = new Date(dateStr + "T00:00:00");
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      const start = `${y}-${pad2(m + 1)}-01`;
+      const lastDay = new Date(y, m + 1, 0).getDate();
+      const end = `${y}-${pad2(m + 1)}-${pad2(lastDay)}`;
+      return { start, end };
+    }
+
+    function computeLeaveByPosition(dailyRows, dateStr, overallData) {
+      const filteredEmps = getSiteFilteredEmployees().filter(e => matchesSearchAndDept(e, dateStr));
+      const posMap = new Map();
+
+      const ensurePos = (posName) => {
+        const key = String(posName || "General").trim() || "General";
+        if (!posMap.has(key)) {
+          posMap.set(key, {
+            position: key,
+            headcount: 0,
+            dailyWorkdays: 0,
+            dailyLeave: 0,
+            overallWorkdays: 0,
+            overallLeave: 0,
+            overallAbsent: 0,
+            overallLate: 0
+          });
+        }
+        return posMap.get(key);
+      };
+
+      filteredEmps.forEach(emp => {
+        const item = ensurePos(emp.dept);
+        item.headcount += 1;
+      });
+
+      dailyRows.forEach(r => {
+        const item = ensurePos(r.emp.dept);
+        if (r.dayType === "workday") item.dailyWorkdays += 1;
+        if (r.isOnLeave) item.dailyLeave += 1;
+      });
+
+      (overallData.individualList || []).forEach(ind => {
+        const item = ensurePos(ind.dept);
+        item.overallWorkdays += Number(ind.workdays || 0);
+        item.overallLeave += Number(ind.leave || 0);
+        item.overallAbsent += Number(ind.absent || 0);
+        item.overallLate += Number(ind.late || 0);
+      });
+
+      const pct = (n, d) => d > 0 ? Number(((n / d) * 100).toFixed(1)) : 0.0;
+      return Array.from(posMap.values())
+        .map(p => {
+          const dailyDen = p.dailyWorkdays > 0 ? p.dailyWorkdays : p.headcount;
+          const overallDen = p.overallWorkdays > 0 ? p.overallWorkdays : p.headcount;
+          return {
+            ...p,
+            dailyLeavePct: pct(p.dailyLeave, dailyDen),
+            overallLeavePct: pct(p.overallLeave, overallDen)
+          };
+        })
+        .sort((a, b) => {
+          if (b.dailyLeave !== a.dailyLeave) return b.dailyLeave - a.dailyLeave;
+          if (b.overallLeave !== a.overallLeave) return b.overallLeave - a.overallLeave;
+          return a.position.localeCompare(b.position, "th");
         });
+    }
+
+    function renderLeaveByPositionAndExecutiveCharts(dailyRows, dateStr, overallData) {
+      const posList = computeLeaveByPosition(dailyRows, dateStr, overallData);
+      const badgeEl = document.getElementById("leavePosBadge");
+      if (badgeEl) badgeEl.textContent = `วันที่ ${dateStr} (${posList.length} ตำแหน่ง)`;
+
+      const allowed = getAllowedSite();
+      const siteScope = allowed !== "ALL"
+        ? allowed
+        : (state.siteFilter === "ALL" ? "COMBINED (GMT1 + GMT2)" : state.siteFilter);
+      const headerEl = document.getElementById("execChartHeaderTitle");
+      if (headerEl) headerEl.textContent = siteScope;
+
+      const tbody = document.getElementById("leaveByPositionBody");
+      if (tbody) {
+        if (!posList.length) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400">ไม่พบข้อมูลตำแหน่งตามตัวกรอง</td></tr>`;
+        } else {
+          const totHead = posList.reduce((s, p) => s + p.headcount, 0);
+          const totDLeave = posList.reduce((s, p) => s + p.dailyLeave, 0);
+          const totOLeave = posList.reduce((s, p) => s + p.overallLeave, 0);
+          const totOAbs = posList.reduce((s, p) => s + p.overallAbsent, 0);
+          const totOLate = posList.reduce((s, p) => s + p.overallLate, 0);
+          const totDWork = posList.reduce((s, p) => s + p.dailyWorkdays, 0);
+          const totOWork = posList.reduce((s, p) => s + p.overallWorkdays, 0);
+          const totDPct = totDWork > 0 ? ((totDLeave / totDWork) * 100).toFixed(1) : "0.0";
+          const totOPct = totOWork > 0 ? ((totOLeave / totOWork) * 100).toFixed(1) : "0.0";
+
+          tbody.innerHTML = posList.map(p => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 font-semibold text-slate-900">${p.position}</td>
+              <td class="py-2 px-3 text-slate-700">${p.headcount}</td>
+              <td class="py-2 px-3 font-bold text-indigo-700">${p.dailyLeave.toFixed(1)}</td>
+              <td class="py-2 px-3 text-indigo-700">${p.dailyLeavePct.toFixed(1)}%</td>
+              <td class="py-2 px-3 font-bold text-purple-700">${p.overallLeave.toFixed(1)}</td>
+              <td class="py-2 px-3 font-semibold text-orange-600">${p.overallLeavePct.toFixed(1)}%</td>
+              <td class="py-2 px-3 text-rose-700">${p.overallAbsent}</td>
+              <td class="py-2 px-3 text-amber-700">${p.overallLate}</td>
+            </tr>
+          `).join("") + `
+            <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
+              <td class="py-2 px-3">รวมทั้งหมด (Total)</td>
+              <td class="py-2 px-3">${totHead}</td>
+              <td class="py-2 px-3 text-indigo-800">${totDLeave.toFixed(1)}</td>
+              <td class="py-2 px-3 text-indigo-800">${totDPct}%</td>
+              <td class="py-2 px-3 text-purple-800">${totOLeave.toFixed(1)}</td>
+              <td class="py-2 px-3 text-orange-700">${totOPct}%</td>
+              <td class="py-2 px-3 text-rose-800">${totOAbs}</td>
+              <td class="py-2 px-3 text-amber-800">${totOLate}</td>
+            </tr>
+          `;
+        }
       }
+
+      if (!window.Chart) return;
+
+      // Plugin to draw data labels on bars and right-axis % pills (matching reference executive chart)
+      const comboValueLabelPlugin = {
+        id: "comboValueLabelPlugin",
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          ctx.save();
+          chart.data.datasets.forEach((ds, dsIdx) => {
+            const meta = chart.getDatasetMeta(dsIdx);
+            if (!meta || meta.hidden) return;
+            meta.data.forEach((el, idx) => {
+              const val = Number(ds.data[idx] || 0);
+              if (ds.type === "line") {
+                const label = `${val.toFixed(1)}%`;
+                ctx.font = "bold 10px Sarabun, sans-serif";
+                const textW = ctx.measureText(label).width;
+                const boxW = textW + 8;
+                const boxH = 16;
+                const bx = el.x + 8;
+                const by = el.y - boxH / 2;
+                ctx.fillStyle = "#ffffff";
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 1;
+                ctx.fillRect(bx, by, boxW, boxH);
+                ctx.strokeRect(bx, by, boxW, boxH);
+                ctx.fillStyle = "#c2410c";
+                ctx.textAlign = "left";
+                ctx.textBaseline = "middle";
+                ctx.fillText(label, bx + 4, el.y);
+              } else {
+                const label = Number.isInteger(val) ? String(val) : val.toFixed(1);
+                ctx.font = "bold 10px Sarabun, sans-serif";
+                ctx.fillStyle = "#1e293b";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "bottom";
+                ctx.fillText(label, el.x, el.y - 3);
+              }
+            });
+          });
+          ctx.restore();
+        }
+      };
+
+      // CHART 1: Leave by Position (Bars = Leave Days [Daily + Overall], Line = % Right Axis)
+      const barPalette = ["#3b82f6", "#0ea5e9", "#84cc16", "#7c3aed", "#14b8a6", "#f59e0b", "#ec4899"];
+      const posLabels = posList.map(p => p.position);
+      const posLeaveDays = posList.map(p => Number(p.overallLeave.toFixed(1)));
+      const posDailyDays = posList.map(p => Number(p.dailyLeave.toFixed(1)));
+      const posLeavePct = posList.map(p => p.overallLeavePct);
+
+      const ctx1 = document.getElementById("leaveByPositionChart").getContext("2d");
+      if (leaveByPosChartInstance) leaveByPosChartInstance.destroy();
+      leaveByPosChartInstance = new Chart(ctx1, {
+        type: "bar",
+        data: {
+          labels: posLabels,
+          datasets: [
+            {
+              type: "bar",
+              label: "ลาวันนี้ (วัน)",
+              data: posDailyDays,
+              backgroundColor: "#38bdf8",
+              borderRadius: 4,
+              yAxisID: "y"
+            },
+            {
+              type: "bar",
+              label: "ลารวมสะสม (วัน)",
+              data: posLeaveDays,
+              backgroundColor: posLabels.map((_, i) => barPalette[i % barPalette.length]),
+              borderRadius: 4,
+              yAxisID: "y"
+            },
+            {
+              type: "line",
+              label: "% ลารวม (แกนขวา)",
+              data: posLeavePct,
+              borderColor: "#f97316",
+              backgroundColor: "#ffffff",
+              borderWidth: 2.5,
+              pointRadius: 5,
+              pointBorderWidth: 2.5,
+              pointBorderColor: "#f97316",
+              pointBackgroundColor: "#ffffff",
+              tension: 0,
+              yAxisID: "y1"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 18, right: 34 } },
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              position: "left",
+              title: { display: true, text: "จำนวนวันลา (Days)", font: { size: 10 } }
+            },
+            y1: {
+              beginAtZero: true,
+              position: "right",
+              grid: { drawOnChartArea: false },
+              ticks: { color: "#c2410c", callback: v => v + "%" },
+              title: { display: true, text: "% การลา", color: "#c2410c", font: { size: 10 } }
+            }
+          }
+        },
+        plugins: [comboValueLabelPlugin]
+      });
+
+      // Compute Daily, Weekly, and Monthly summaries for Charts 2 & 3
+      const filteredEmps = getSiteFilteredEmployees().filter(e => matchesSearchAndDept(e, dateStr));
+      const weekStart = getWeekStartISO(dateStr);
+      const monthBounds = getMonthBoundsISO(dateStr);
+
+      const dailySummary = computeOverallData(dateStr, dateStr, filteredEmps);
+      const weeklySummary = computeOverallData(weekStart, dateStr, filteredEmps);
+      const monthlySummary = computeOverallData(monthBounds.start, monthBounds.end, filteredEmps);
+
+      const periodLabels = [
+        `รายวัน (${dateStr.slice(5)})`,
+        `รายสัปดาห์ (${weekStart.slice(5)}..${dateStr.slice(5)})`,
+        `รายเดือน (${dateStr.slice(0, 7)})`
+      ];
+
+      // CHART 2: Daily / Weekly / Monthly Leave, Absent, Late Count
+      const ctx2 = document.getElementById("periodSummaryChart").getContext("2d");
+      if (periodSummaryChartInstance) periodSummaryChartInstance.destroy();
+      periodSummaryChartInstance = new Chart(ctx2, {
+        type: "bar",
+        data: {
+          labels: periodLabels,
+          datasets: [
+            {
+              label: "ลางาน (วัน)",
+              data: [dailySummary.totalLeave, weeklySummary.totalLeave, monthlySummary.totalLeave],
+              backgroundColor: "#7c3aed",
+              borderRadius: 4
+            },
+            {
+              label: "ขาด/ไม่สแกน (วัน)",
+              data: [dailySummary.totalAbsent, weeklySummary.totalAbsent, monthlySummary.totalAbsent],
+              backgroundColor: "#ef4444",
+              borderRadius: 4
+            },
+            {
+              label: "มาสาย (ครั้ง)",
+              data: [dailySummary.totalLate, weeklySummary.totalLate, monthlySummary.totalLate],
+              backgroundColor: "#f59e0b",
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 18 } },
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } }
+          },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        },
+        plugins: [comboValueLabelPlugin]
+      });
+
+      // CHART 3: Daily / Weekly / Monthly % Rates (Leave %, Absent %, Late %, On-time %)
+      const ctx3 = document.getElementById("periodRateChart").getContext("2d");
+      if (periodRateChartInstance) periodRateChartInstance.destroy();
+      periodRateChartInstance = new Chart(ctx3, {
+        type: "bar",
+        data: {
+          labels: periodLabels,
+          datasets: [
+            {
+              type: "bar",
+              label: "% ลางาน",
+              data: [Number(dailySummary.leavePct), Number(weeklySummary.leavePct), Number(monthlySummary.leavePct)],
+              backgroundColor: "#6366f1",
+              borderRadius: 4,
+              yAxisID: "y"
+            },
+            {
+              type: "bar",
+              label: "% ขาดงาน",
+              data: [Number(dailySummary.absentPct), Number(weeklySummary.absentPct), Number(monthlySummary.absentPct)],
+              backgroundColor: "#f43f5e",
+              borderRadius: 4,
+              yAxisID: "y"
+            },
+            {
+              type: "bar",
+              label: "% มาสาย",
+              data: [Number(dailySummary.latePct), Number(weeklySummary.latePct), Number(monthlySummary.latePct)],
+              backgroundColor: "#f59e0b",
+              borderRadius: 4,
+              yAxisID: "y"
+            },
+            {
+              type: "line",
+              label: "% มาปกติ (แกนขวา)",
+              data: [Number(dailySummary.onTimePct), Number(weeklySummary.onTimePct), Number(monthlySummary.onTimePct)],
+              borderColor: "#10b981",
+              backgroundColor: "#ffffff",
+              borderWidth: 2.5,
+              pointRadius: 5,
+              pointBorderWidth: 2.5,
+              pointBorderColor: "#10b981",
+              pointBackgroundColor: "#ffffff",
+              tension: 0.2,
+              yAxisID: "y1"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 18, right: 36 } },
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              position: "left",
+              ticks: { callback: v => v + "%" },
+              title: { display: true, text: "% ขาด / ลา / สาย", font: { size: 10 } }
+            },
+            y1: {
+              beginAtZero: true,
+              max: 100,
+              position: "right",
+              grid: { drawOnChartArea: false },
+              ticks: { color: "#059669", callback: v => v + "%" },
+              title: { display: true, text: "% มาปกติ", color: "#059669", font: { size: 10 } }
+            }
+          }
+        },
+        plugins: [comboValueLabelPlugin]
+      });
     }
 
     function updateOverride(empId, field, value) {
