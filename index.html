@@ -1306,13 +1306,19 @@
         });
       });
 
-      dates.forEach(d => {
+      const activeEmpsByDate = dates.map(d => ({
+        date: d,
+        activeEmps: emps.filter(emp => isEmployeeActiveOnDate(emp, d))
+      }));
+
+      for (let di = 0; di < activeEmpsByDate.length; di++) {
+        const { date: d, activeEmps } = activeEmpsByDate[di];
         let dayLate = 0;
         let dayAbsent = 0;
         let dayLeave = 0;
 
-        emps.forEach(emp => {
-          if (!isEmployeeActiveOnDate(emp, d)) return;
+        for (let ei = 0; ei < activeEmps.length; ei++) {
+          const emp = activeEmps[ei];
           const r = computeRowForEmployee(emp, d);
           const ind = individualMap.get(emp.id);
 
@@ -1340,10 +1346,14 @@
           totalOt1_0 += r.ot1_0;
           totalOt1_5 += r.ot1_5;
           totalOt3_0 += r.ot3_0;
-          if (ind) ind.ot = Number((ind.ot + r.ot1_0 + r.ot1_5 + r.ot3_0).toFixed(2));
-        });
+          if (ind) ind.ot += r.ot1_0 + r.ot1_5 + r.ot3_0;
+        }
 
         dailyTrend.push({ date: d, late: dayLate, absent: dayAbsent, leave: dayLeave });
+      }
+
+      individualMap.forEach(ind => {
+        ind.ot = Number(ind.ot.toFixed(2));
       });
 
       const pct = (num, den) => den > 0 ? ((num / den) * 100).toFixed(1) : "0.0";
@@ -1651,6 +1661,7 @@
 
     function renderLeaveByPositionAndExecutiveCharts(dailyRows, dateStr, overallData) {
       const posList = computeLeaveByPosition(dailyRows, dateStr, overallData);
+      const dashVisible = !document.getElementById("view-dashboard")?.classList.contains("hidden");
       const badgeEl = document.getElementById("leavePosBadge");
       if (badgeEl) badgeEl.textContent = `วันที่ ${dateStr} (${posList.length} ตำแหน่ง)`;
 
@@ -1702,7 +1713,7 @@
         }
       }
 
-      if (!window.Chart) return;
+      if (!window.Chart || !dashVisible) return;
 
       // Plugin to draw data labels on bars and right-axis % pills (matching reference executive chart)
       const comboValueLabelPlugin = {
@@ -1795,6 +1806,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: false,
           layout: { padding: { top: 18, right: 34 } },
           plugins: {
             legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } }
@@ -1863,6 +1875,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: false,
           layout: { padding: { top: 18 } },
           plugins: {
             legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } }
@@ -1925,6 +1938,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          animation: false,
           layout: { padding: { top: 18, right: 36 } },
           plugins: {
             legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } }
@@ -2718,7 +2732,6 @@
     document.getElementById("overallStartDate").value = state.overallStartDate;
     document.getElementById("overallEndDate").value = state.overallEndDate;
     renderAll();
-    syncAllData();
   </script>
 </body>
 </html>
