@@ -69,6 +69,10 @@
           <span>📊</span>
           <span class="sidebar-label truncate">Dashboard สรุป</span>
         </button>
+        <button onclick="switchTab('all-employees')" id="nav-all-employees" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-left transition">
+          <span>🪪</span>
+          <span class="sidebar-label truncate">รายพนักงานทั้งหมด + สถานะ</span>
+        </button>
         <button onclick="switchTab('attendance')" id="nav-attendance" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-left transition">
           <span>⏱️</span>
           <span class="sidebar-label truncate">บันทึกเวลา & คำนวณ OT</span>
@@ -158,6 +162,18 @@
             class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none focus:border-emerald-500"
           >
             <option value="ALL">ทุกแผนก</option>
+          </select>
+          <select
+            id="statusFilterSelect"
+            onchange="renderAll()"
+            class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none focus:border-emerald-500"
+          >
+            <option value="ALL">ทุกสถานะ</option>
+            <option value="ACTIVE">ปฏิบัติงาน / มาปกติ</option>
+            <option value="LATE">มาสาย</option>
+            <option value="LEAVE">ลางาน</option>
+            <option value="ABSENT">ขาดงาน / ขาดสแกน</option>
+            <option value="RESIGNED">ลาออก / พ้นสภาพ</option>
           </select>
           <button
             type="button"
@@ -261,7 +277,7 @@
           </div>
         </div>
 
-        <!-- TOP 10 พนักงาน ขาด + ลา -->
+        <!-- TOP 10 พนักงาน ขาด + ลา (พร้อมรูปโปรไฟล์) -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
             <div>
@@ -275,6 +291,7 @@
               <thead class="bg-slate-50 text-slate-700 border-b">
                 <tr>
                   <th class="py-2.5 px-3">อันดับ</th>
+                  <th class="py-2.5 px-3">รูป</th>
                   <th class="py-2.5 px-3">รหัส</th>
                   <th class="py-2.5 px-3">ชื่อ-นามสกุล</th>
                   <th class="py-2.5 px-3">แผนก</th>
@@ -360,6 +377,39 @@
                 </tr>
               </thead>
               <tbody id="alertTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- NEW: ALL EMPLOYEES + STATUS VIEW -->
+      <section id="view-all-employees" class="hidden space-y-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">รายพนักงานทั้งหมด + สถานะรายวัน (วันที่ <span id="allEmpDateLabel">-</span>)</h2>
+            <p class="text-xs text-slate-500">แสดงรายชื่อพนักงานทั้งหมดในระบบ แยกสถานะปฏิบัติงาน / มาสาย / ลางาน / ขาดงาน / พ้นสภาพ พร้อมเวลาเข้า-ออก</p>
+          </div>
+          <div id="allEmpStatusSummary" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="table-scroll overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-100 text-slate-700 border-b">
+                <tr>
+                  <th class="py-2.5 px-3">รูป</th>
+                  <th class="py-2.5 px-3">รหัส</th>
+                  <th class="py-2.5 px-3">ชื่อ-นามสกุล</th>
+                  <th class="py-2.5 px-3">แผนก</th>
+                  <th class="py-2.5 px-3">ไซต์</th>
+                  <th class="py-2.5 px-3">สถานะการจ้างงาน</th>
+                  <th class="py-2.5 px-3">สถานะวันนี้</th>
+                  <th class="py-2.5 px-3">เข้า</th>
+                  <th class="py-2.5 px-3">ออก</th>
+                  <th class="py-2.5 px-3">ขาด+ลา (Overall)</th>
+                </tr>
+              </thead>
+              <tbody id="allEmployeesStatusBody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
@@ -700,7 +750,6 @@
       attendanceOverrides: {}
     };
 
-    // Fast lookup maps (built once per renderAll) to avoid O(N*M) scans & prevent UI lag
     let scanLookup = new Map();
     let leaveLookup = new Map();
     let empByIdLookup = new Map();
@@ -709,6 +758,15 @@
     let pctChartInstance = null;
     let trendChartInstance = null;
     let searchDebounceTimer = null;
+
+    function renderAvatar(emp, sizeClass = "w-9 h-9", textClass = "text-xs") {
+      const safeName = String(emp?.name || "?");
+      const initial = safeName.trim().slice(0, 1) || "?";
+      if (emp && emp.avatar) {
+        return `<img src="${emp.avatar}" alt="${safeName.replace(/"/g, "&quot;")}" class="${sizeClass} rounded-full object-cover border border-slate-200 shrink-0" />`;
+      }
+      return `<div class="${sizeClass} rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center ${textClass} shrink-0">${initial}</div>`;
+    }
 
     function toggleSidebar() {
       const aside = document.getElementById("sidebar");
@@ -825,7 +883,25 @@
       }
     }
 
-    // Non-blocking background sync with timeout guard so UI never hangs
+    function mergeEmployeeRecords(incomingList) {
+      const byKey = new Map();
+      state.employees.forEach(e => {
+        byKey.set(String(e.code || e.id).trim(), { ...e });
+      });
+      incomingList.forEach(inc => {
+        const key = String(inc.code || inc.id).trim();
+        const prev = byKey.get(key);
+        byKey.set(key, {
+          ...(prev || {}),
+          ...inc,
+          id: prev?.id || inc.id || `emp-${key}`,
+          code: key,
+          avatar: inc.avatar || prev?.avatar || ""
+        });
+      });
+      state.employees = Array.from(byKey.values());
+    }
+
     async function syncAllData() {
       const btn = document.getElementById("syncBtn");
       const statusEl = document.getElementById("sidebarDbStatus");
@@ -848,30 +924,31 @@
 
       try {
         const [empRes, scanRes, leaveRes, attRes] = await Promise.all([
-          fetchWithTimeout(supabaseClient.from("employees").select("id,code,name,dept,position,site,start_date,end_date,avatar_url").limit(2000)),
-          fetchWithTimeout(supabaseClient.from("raw_scans").select("id,emp_id,date,time_in,time_out,source").limit(5000)),
-          fetchWithTimeout(supabaseClient.from("leaves").select("id,emp_id,start_date,end_date,type").limit(2000)),
-          fetchWithTimeout(supabaseClient.from("attendance_records").select("date,emp_id,shift,day_type,time_in,time_out,break_ot,pre_ot").limit(5000))
+          fetchWithTimeout(supabaseClient.from("employees").select("*").limit(2000)),
+          fetchWithTimeout(supabaseClient.from("raw_scans").select("*").limit(5000)),
+          fetchWithTimeout(supabaseClient.from("leaves").select("*").limit(2000)),
+          fetchWithTimeout(supabaseClient.from("attendance_records").select("*").limit(5000))
         ]);
 
         if (!empRes.error && Array.isArray(empRes.data) && empRes.data.length > 0) {
-          state.employees = empRes.data.map(e => ({
+          const mappedEmps = empRes.data.map(e => ({
             id: String(e.id || e.code),
-            code: String(e.code || e.id),
-            name: String(e.name || "ไม่ระบุชื่อ").replace(/\s+/g, " ").trim(),
-            dept: String(e.dept || e.position || "General").trim(),
-            site: e.site === "GMT2" ? "GMT2" : "GMT1",
+            code: String(e.code || e.employee_code || e.id),
+            name: String(e.name || e.full_name || "ไม่ระบุชื่อ").replace(/\s+/g, " ").trim(),
+            dept: String(e.dept || e.department || e.position || "General").trim(),
+            site: String(e.site || "GMT1").toUpperCase().includes("GMT2") ? "GMT2" : "GMT1",
             startDate: e.start_date || "2020-01-01",
             endDate: e.end_date || "",
-            avatar: e.avatar_url || ""
+            avatar: e.avatar_url || e.avatar || ""
           }));
+          mergeEmployeeRecords(mappedEmps);
         }
 
         if (!scanRes.error && Array.isArray(scanRes.data) && scanRes.data.length > 0) {
           state.rawScans = scanRes.data.map(s => ({
             id: String(s.id || Math.random()),
-            empId: String(s.emp_id),
-            date: String(s.date),
+            empId: String(s.emp_id || s.employee_id || ""),
+            date: String(s.date || s.scan_date || ""),
             timeIn: String(s.time_in || ""),
             timeOut: String(s.time_out || ""),
             source: String(s.source || "SCANNER")
@@ -881,9 +958,9 @@
         if (!leaveRes.error && Array.isArray(leaveRes.data) && leaveRes.data.length > 0) {
           state.leaves = leaveRes.data.map(l => ({
             id: String(l.id || Math.random()),
-            empId: String(l.emp_id),
-            startDate: String(l.start_date),
-            endDate: String(l.end_date),
+            empId: String(l.emp_id || l.employee_id || ""),
+            startDate: String(l.start_date || ""),
+            endDate: String(l.end_date || ""),
             type: String(l.type || "ลากิจ")
           }));
         }
@@ -918,11 +995,16 @@
 
     function rebuildFastLookups() {
       empByIdLookup = new Map();
-      state.employees.forEach(e => empByIdLookup.set(String(e.id), e));
+      state.employees.forEach(e => {
+        empByIdLookup.set(String(e.id), e);
+        empByIdLookup.set(String(e.code), e);
+      });
 
       scanLookup = new Map();
       state.rawScans.forEach(s => {
-        const key = `${s.date}__${s.empId}`;
+        const resolvedEmp = empByIdLookup.get(String(s.empId));
+        const canonicalId = resolvedEmp ? resolvedEmp.id : String(s.empId);
+        const key = `${s.date}__${canonicalId}`;
         let entry = scanLookup.get(key);
         if (!entry) {
           entry = { minIn: "", maxOut: "" };
@@ -934,9 +1016,11 @@
 
       leaveLookup = new Map();
       state.leaves.forEach(l => {
-        const list = leaveLookup.get(l.empId) || [];
+        const resolvedEmp = empByIdLookup.get(String(l.empId));
+        const canonicalId = resolvedEmp ? resolvedEmp.id : String(l.empId);
+        const list = leaveLookup.get(canonicalId) || [];
         list.push(l);
-        leaveLookup.set(l.empId, list);
+        leaveLookup.set(canonicalId, list);
       });
     }
 
@@ -978,9 +1062,11 @@
       const breakOt = Math.max(0, Number(ov.breakOt || 0));
       const preOt = Math.max(0, Number(ov.preOt || 0));
 
+      const employmentActive = isEmployeeActiveOnDate(emp, dateStr);
       const leaveInfo = findLeaveOnDate(emp.id, dateStr);
       let lateMinutes = 0;
       let status = "ปกติ";
+      let statusCategory = "ACTIVE";
       let ot1_0 = 0;
       let ot1_5 = 0;
       let ot3_0 = 0;
@@ -988,16 +1074,21 @@
       const inMins = parseMinutes(timeIn);
       const outMins = parseMinutes(timeOut);
 
-      // กะเช้า: 07:30-16:30 | กะดึก: 19:30-04:30 ถัดไป
       const shiftStart = shift === "DAY" ? 7 * 60 + 30 : 19 * 60 + 30;
       const shiftEnd = shift === "DAY" ? 16 * 60 + 30 : 4 * 60 + 30 + 1440;
 
-      if (leaveInfo) {
+      if (!employmentActive && emp.endDate && dateStr > emp.endDate) {
+        status = `ลาออก (${emp.endDate})`;
+        statusCategory = "RESIGNED";
+      } else if (leaveInfo) {
         status = `ลา (${leaveInfo.type})`;
+        statusCategory = "LEAVE";
       } else if (!timeIn && !timeOut) {
         status = "ขาดงาน/ไม่สแกน";
+        statusCategory = "ABSENT";
       } else if (!timeIn || !timeOut) {
         status = "ขาดเวลาสแกน";
+        statusCategory = "ABSENT";
       } else {
         let actualIn = inMins;
         if (shift === "NIGHT" && actualIn < 12 * 60) actualIn += 1440;
@@ -1019,17 +1110,24 @@
           ot1_5 = Number((extraHours + breakOt + preOt).toFixed(2));
         }
 
-        status = lateMinutes > 0 ? `มาสาย (${lateMinutes} น.)` : "ปกติ";
+        if (lateMinutes > 0) {
+          status = `มาสาย (${lateMinutes} น.)`;
+          statusCategory = "LATE";
+        } else {
+          status = "ปฏิบัติงานปกติ";
+          statusCategory = "ACTIVE";
+        }
       }
 
-      const isOnLeave = Boolean(leaveInfo);
-      const isMissingPunch = !isOnLeave && ((timeIn && !timeOut) || (!timeIn && timeOut));
-      const isAbsentNoScan = !isOnLeave && !timeIn && !timeOut;
-      const isLate = !isOnLeave && lateMinutes > 0;
-      const isPresent = !isOnLeave && (timeIn || timeOut);
+      const isOnLeave = statusCategory === "LEAVE";
+      const isMissingPunch = !isOnLeave && statusCategory === "ABSENT" && Boolean(timeIn || timeOut);
+      const isAbsentNoScan = !isOnLeave && statusCategory === "ABSENT" && !timeIn && !timeOut;
+      const isLate = !isOnLeave && statusCategory === "LATE";
+      const isPresent = !isOnLeave && statusCategory !== "RESIGNED" && Boolean(timeIn || timeOut);
 
       return {
         emp,
+        employmentActive,
         shift,
         dayType,
         timeIn,
@@ -1041,6 +1139,7 @@
         ot1_5,
         ot3_0,
         status,
+        statusCategory,
         isOnLeave,
         isMissingPunch,
         isAbsentNoScan,
@@ -1069,13 +1168,22 @@
       select.value = depts.includes(prev) ? prev : "ALL";
     }
 
-    function matchesSearchAndDept(emp) {
+    function matchesSearchAndDept(emp, dateStr = state.selectedDate) {
       const q = (document.getElementById("searchEmpInput")?.value || "").trim().toLowerCase();
       const dept = document.getElementById("deptFilterSelect")?.value || "ALL";
+      const statusFilter = document.getElementById("statusFilterSelect")?.value || "ALL";
+
       const codeMatch = !q || String(emp.code || "").toLowerCase().includes(q);
       const nameMatch = !q || String(emp.name || "").toLowerCase().includes(q);
       const deptMatch = dept === "ALL" || String(emp.dept || "").trim() === dept;
-      return (codeMatch || nameMatch) && deptMatch;
+
+      let statusMatch = true;
+      if (statusFilter !== "ALL") {
+        const row = computeRowForEmployee(emp, dateStr);
+        statusMatch = row.statusCategory === statusFilter;
+      }
+
+      return (codeMatch || nameMatch) && deptMatch && statusMatch;
     }
 
     function scheduleFilterRender() {
@@ -1086,6 +1194,7 @@
     function resetEmpFilters() {
       document.getElementById("searchEmpInput").value = "";
       document.getElementById("deptFilterSelect").value = "ALL";
+      document.getElementById("statusFilterSelect").value = "ALL";
       renderAll();
     }
 
@@ -1095,7 +1204,6 @@
       const cur = new Date(startStr + "T00:00:00");
       const end = new Date(endStr + "T00:00:00");
       let guard = 0;
-      // Cap span to 93 days (~3 months) so range selection never freezes browser
       while (cur <= end && guard < 93) {
         result.push(toISO(cur));
         cur.setDate(cur.getDate() + 1);
@@ -1125,10 +1233,12 @@
       const individualMap = new Map();
       emps.forEach(e => {
         individualMap.set(e.id, {
+          id: e.id,
           code: e.code,
           name: e.name,
           dept: e.dept || "-",
           site: e.site,
+          avatar: e.avatar || "",
           workdays: 0,
           late: 0,
           absent: 0,
@@ -1226,13 +1336,14 @@
         .slice(0, 10);
 
       if (!top10.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400">ไม่พบพนักงานที่มีวันขาดหรือวันลาในช่วง Overall ตามตัวกรอง</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-4 text-center text-slate-400">ไม่พบพนักงานที่มีวันขาดหรือวันลาในช่วง Overall ตามตัวกรอง</td></tr>`;
         return;
       }
 
       tbody.innerHTML = top10.map((item, idx) => `
         <tr class="hover:bg-slate-50">
           <td class="py-2 px-3 font-bold text-slate-800">#${idx + 1}</td>
+          <td class="py-2 px-3">${renderAvatar(item, "w-8 h-8", "text-[11px]")}</td>
           <td class="py-2 px-3 font-mono text-slate-600">${item.code}</td>
           <td class="py-2 px-3 font-medium text-slate-900">${item.name}</td>
           <td class="py-2 px-3 text-slate-700">${item.dept}</td>
@@ -1242,6 +1353,74 @@
           <td class="py-2 px-3 font-bold text-rose-800">${item.totalAbsentLeave}</td>
         </tr>
       `).join("");
+    }
+
+    function renderAllEmployeesStatusView(allFilteredEmps, dateStr, overallData) {
+      const labelEl = document.getElementById("allEmpDateLabel");
+      const summaryEl = document.getElementById("allEmpStatusSummary");
+      const tbody = document.getElementById("allEmployeesStatusBody");
+      if (!tbody) return;
+
+      if (labelEl) labelEl.textContent = dateStr;
+
+      const indById = new Map();
+      (overallData?.individualList || []).forEach(i => indById.set(String(i.id), i));
+
+      const counts = { ACTIVE: 0, LATE: 0, LEAVE: 0, ABSENT: 0, RESIGNED: 0 };
+      const rows = allFilteredEmps.map(emp => {
+        const r = computeRowForEmployee(emp, dateStr);
+        counts[r.statusCategory] = (counts[r.statusCategory] || 0) + 1;
+        const ind = indById.get(String(emp.id));
+        const absLeaveTotal = ind ? ind.totalAbsentLeave : 0;
+        return { emp, r, absLeaveTotal };
+      });
+
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-semibold">ทั้งหมด ${rows.length} คน</span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">ปกติ ${counts.ACTIVE}</span>
+          <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold">สาย ${counts.LATE}</span>
+          <span class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 font-semibold">ลา ${counts.LEAVE}</span>
+          <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-semibold">ขาด/ขาดสแกน ${counts.ABSENT}</span>
+          <span class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-600 font-semibold">ลาออก ${counts.RESIGNED}</span>
+        `;
+      }
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-5 text-center text-slate-400">ไม่พบรายชื่อพนักงานตามตัวกรองที่เลือก</td></tr>`;
+        return;
+      }
+
+      const badgeStyle = {
+        ACTIVE: "bg-emerald-100 text-emerald-700",
+        LATE: "bg-amber-100 text-amber-700",
+        LEAVE: "bg-indigo-100 text-indigo-700",
+        ABSENT: "bg-rose-100 text-rose-700",
+        RESIGNED: "bg-slate-200 text-slate-600"
+      };
+
+      tbody.innerHTML = rows.map(({ emp, r, absLeaveTotal }) => {
+        const empStatusBadge = r.employmentActive
+          ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">ทำงานอยู่</span>`
+          : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 font-medium">พ้นสภาพ${emp.endDate ? ` (${emp.endDate})` : ""}</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3">${renderAvatar(emp, "w-8 h-8", "text-[11px]")}</td>
+            <td class="py-2 px-3 font-mono text-slate-600">${emp.code}</td>
+            <td class="py-2 px-3 font-semibold text-slate-900">${emp.name}</td>
+            <td class="py-2 px-3 text-slate-700">${emp.dept || "-"}</td>
+            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">${emp.site}</span></td>
+            <td class="py-2 px-3">${empStatusBadge}</td>
+            <td class="py-2 px-3">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeStyle[r.statusCategory] || "bg-slate-100 text-slate-700"}">${r.status}</span>
+            </td>
+            <td class="py-2 px-3 font-mono">${r.timeIn || "-"}</td>
+            <td class="py-2 px-3 font-mono">${r.timeOut || "-"}</td>
+            <td class="py-2 px-3 font-bold ${absLeaveTotal > 0 ? "text-rose-700" : "text-slate-500"}">${absLeaveTotal}</td>
+          </tr>
+        `;
+      }).join("");
     }
 
     function renderDashboard(dailyRows, dateStr, overallData) {
@@ -1635,6 +1814,22 @@
       return m ? m[1].replace(/\//g, "-") : "";
     }
 
+    function pickField(row, keys) {
+      for (const k of keys) {
+        if (row[k] !== undefined && row[k] !== null && String(row[k]).trim() !== "") return row[k];
+      }
+      const lowerMap = new Map();
+      Object.keys(row || {}).forEach(origKey => {
+        const norm = String(origKey).toLowerCase().replace(/[^a-z0-9ก-ฮ*]/g, "");
+        lowerMap.set(norm, row[origKey]);
+      });
+      for (const k of keys) {
+        const norm = String(k).toLowerCase().replace(/[^a-z0-9ก-ฮ*]/g, "");
+        if (lowerMap.has(norm) && String(lowerMap.get(norm)).trim() !== "") return lowerMap.get(norm);
+      }
+      return "";
+    }
+
     function handleEmpExcelFile(event) {
       const file = event.target.files && event.target.files[0];
       if (!file || !window.XLSX) return;
@@ -1647,14 +1842,14 @@
 
         pendingEmployeesImport = rows
           .map(r => {
-            const code = String(r["รหัส*"] ?? r["รหัส"] ?? r["employee_code"] ?? r["code"] ?? "").trim();
-            const name = String(r["ชื่อ"] ?? r["full_name"] ?? r["name"] ?? "").replace(/\s+/g, " ").trim();
-            const sectionRaw = String(r["Section"] ?? r["site"] ?? (allowedSite !== "ALL" ? allowedSite : "GMT2")).trim();
-            const site = sectionRaw.toUpperCase().includes("GMT1") ? "GMT1" : "GMT2";
-            const dept = String(r["Position"] ?? r["position"] ?? r["department"] ?? "General").trim();
-            const startDate = normalizeExcelDate(r["วันเริ่มงาน"]) || "2020-01-01";
-            const endDate = normalizeExcelDate(r["วันลาออก"]);
-            const existed = state.employees.find(x => String(x.code).trim() === code);
+            const code = String(pickField(r, ["รหัส*", "รหัส", "รหัสพนักงาน", "employee_code", "emp_code", "code", "id"])).trim();
+            const name = String(pickField(r, ["ชื่อ", "ชื่อ-นามสกุล", "ชื่อพนักงาน", "full_name", "name"])).replace(/\s+/g, " ").trim();
+            const sectionRaw = String(pickField(r, ["Section", "ไซต์", "ไซต์งาน", "site", "branch"]) || (allowedSite !== "ALL" ? allowedSite : "GMT1")).trim();
+            const site = sectionRaw.toUpperCase().includes("GMT2") ? "GMT2" : "GMT1";
+            const dept = String(pickField(r, ["แผนก", "Department", "Position", "position", "department", "ตำแหน่ง"]) || "General").trim();
+            const startDate = normalizeExcelDate(pickField(r, ["วันเริ่มงาน", "start_date", "hire_date"])) || "2020-01-01";
+            const endDate = normalizeExcelDate(pickField(r, ["วันลาออก", "end_date", "resign_date"]));
+            const existed = state.employees.find(x => String(x.code).trim() === code || String(x.id).trim() === code);
             return {
               id: existed ? existed.id : `emp-${code}`,
               code,
@@ -1688,21 +1883,26 @@
 
     async function confirmImportEmployees() {
       if (!pendingEmployeesImport.length) return;
-      pendingEmployeesImport.forEach(item => {
-        const idx = state.employees.findIndex(e => e.code === item.code || e.id === item.id);
-        const record = {
-          id: item.id,
-          code: item.code,
-          name: item.name,
-          dept: item.dept,
-          site: item.site,
-          startDate: item.startDate,
-          endDate: item.endDate,
-          avatar: idx >= 0 ? (state.employees[idx].avatar || "") : ""
-        };
-        if (idx >= 0) state.employees[idx] = record;
-        else state.employees.push(record);
-      });
+
+      const importedCount = pendingEmployeesImport.length;
+      const importedSites = Array.from(new Set(pendingEmployeesImport.map(i => i.site)));
+
+      mergeEmployeeRecords(pendingEmployeesImport);
+
+      // Ensure imported employees are visible immediately without being hidden by site/date/status filters
+      const allowed = getAllowedSite();
+      if (allowed === "ALL" && state.siteFilter !== "ALL" && !importedSites.includes(state.siteFilter)) {
+        state.siteFilter = "ALL";
+        updateSiteButtonsUI();
+      }
+      document.getElementById("statusFilterSelect").value = "ALL";
+
+      const minStart = pendingEmployeesImport.reduce((acc, item) => (item.startDate && item.startDate < acc ? item.startDate : acc), state.selectedDate);
+      if (minStart < state.selectedDate) {
+        state.selectedDate = minStart;
+        document.getElementById("selectedDate").value = minStart;
+      }
+
       saveLocalState();
 
       if (supabaseClient) {
@@ -1720,18 +1920,18 @@
         }
       }
 
-      alert(`อัปเดตรายชื่อพนักงานจำนวน ${pendingEmployeesImport.length} คนเรียบร้อยแล้วครับ`);
       pendingEmployeesImport = [];
       document.getElementById("empPreviewCount").textContent = "0";
       document.getElementById("confirmEmpImportBtn").disabled = true;
       document.getElementById("empImportPreviewBox").classList.add("hidden");
       document.getElementById("empExcelInput").value = "";
       renderAll();
+      alert(`อัปเดตรายชื่อพนักงานจำนวน ${importedCount} คนเรียบร้อยแล้วครับ`);
     }
 
     function exportSummaryFiles() {
       const dateStr = document.getElementById("selectedDate").value;
-      const filteredEmps = getSiteFilteredEmployees().filter(matchesSearchAndDept);
+      const filteredEmps = getSiteFilteredEmployees().filter(e => matchesSearchAndDept(e, dateStr));
       const dailyRows = computeDailyRows(dateStr, filteredEmps);
       const overall = computeOverallData(state.overallStartDate, state.overallEndDate, filteredEmps);
       const allowed = getAllowedSite();
@@ -1793,7 +1993,8 @@
         headers.join(","),
         ...individualSheet.map(row => headers.map(h => `"${String(row[h] ?? "").replace(/"/g, '""')}"`).join(","))
       ];
-      const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + csvLines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -1992,24 +2193,19 @@
 
     function renderEmployees(list) {
       const grid = document.getElementById("employeesGrid");
-      grid.innerHTML = list.map(emp => {
-        const avatarHtml = emp.avatar
-          ? `<img src="${emp.avatar}" alt="${emp.name}" class="w-14 h-14 rounded-full object-cover border border-slate-200" />`
-          : `<div class="w-14 h-14 rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center text-lg">${emp.name.slice(0, 1)}</div>`;
-        return `
-          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              ${avatarHtml}
-              <div class="min-w-0">
-                <div class="font-bold text-sm text-slate-900 truncate">${emp.name}</div>
-                <div class="text-xs text-slate-500 truncate">${emp.code} • ${emp.dept}</div>
-                <span class="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">${emp.site}</span>
-              </div>
+      grid.innerHTML = list.map(emp => `
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            ${renderAvatar(emp, "w-14 h-14", "text-lg")}
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-slate-900 truncate">${emp.name}</div>
+              <div class="text-xs text-slate-500 truncate">${emp.code} • ${emp.dept}</div>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">${emp.site}</span>
             </div>
-            <button onclick="editEmployee('${emp.id}')" class="text-xs px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">แก้ไข</button>
           </div>
-        `;
-      }).join("");
+          <button onclick="editEmployee('${emp.id}')" class="text-xs px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">แก้ไข</button>
+        </div>
+      `).join("");
     }
 
     function openEditModal(empId) {
@@ -2046,7 +2242,7 @@
     }
 
     function switchTab(tabName) {
-      ["dashboard", "attendance", "rawscans", "leaves", "employees"].forEach(t => {
+      ["dashboard", "all-employees", "attendance", "rawscans", "leaves", "employees"].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tabName);
         document.getElementById(`nav-${t}`).classList.toggle("active", t === tabName);
       });
@@ -2081,7 +2277,7 @@
 
       const siteEmps = getSiteFilteredEmployees();
       refreshDepartmentOptions(siteEmps);
-      const filteredEmps = siteEmps.filter(matchesSearchAndDept);
+      const filteredEmps = siteEmps.filter(e => matchesSearchAndDept(e, state.selectedDate));
       const filteredIds = new Set(filteredEmps.map(e => e.id));
 
       const countEl = document.getElementById("filterResultCount");
@@ -2102,13 +2298,13 @@
       const overallData = computeOverallData(state.overallStartDate, state.overallEndDate, filteredEmps);
 
       renderDashboard(dailyRows, state.selectedDate, overallData);
+      renderAllEmployeesStatusView(filteredEmps, state.selectedDate, overallData);
       renderAttendanceTable(dailyRows);
       renderRawScans(state.selectedDate, filteredIds);
       renderLeaves(filteredIds);
       renderEmployees(filteredEmps);
     }
 
-    // Boot immediately from local cache, then sync Supabase in background with timeout
     loadLocalState();
     document.getElementById("selectedDate").value = state.selectedDate;
     document.getElementById("overallStartDate").value = state.overallStartDate;
