@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%2310b981%22/><text x=%2250%22 y=%2265%22 font-size=%2245%22 font-weight=%22bold%22 text-anchor=%22middle%22 fill=%22%23020617%22>AT</text></svg>" />
   <title>Attendance & OT Management System (GMT1 & GMT2)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -81,13 +82,17 @@
           <span>📥</span>
           <span class="sidebar-label truncate">เวลาดิบ & Import สแกน</span>
         </button>
+                <button onclick="switchTab('calendar')" id="nav-calendar" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-left transition">
+          <span>📅</span>
+          <span class="sidebar-label truncate">ปฏิทิน (Normal / Offday)</span>
+        </button>
         <button onclick="switchTab('leaves')" id="nav-leaves" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-left transition">
           <span>🗓️</span>
           <span class="sidebar-label truncate">จัดการวันลา</span>
         </button>
         <button onclick="switchTab('employees')" id="nav-employees" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-left transition">
           <span>👥</span>
-          <span class="sidebar-label truncate">พนักงาน & Import รายชื่อ</span>
+          <span class="sidebar-label truncate">รายชื่อพนักงาน & Import</span>
         </button>
       </nav>
     </div>
@@ -344,37 +349,41 @@
             <span class="text-[11px] text-slate-300">แสดงผลแทน 2 กราฟเดิม (ตามตำแหน่ง + รายวัน / รายสัปดาห์ / รายเดือน)</span>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <!-- Chart 1: Leave by Position (Bars = Days, Line = % Right Axis) -->
+          <div class="space-y-4">
+            <!-- Row 1: Expanded Chart 1 (Leave by Position) -->
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-              <div class="mb-2">
-                <h4 class="text-sm font-bold text-slate-800">1. กราฟการลารวมรายวันตามตำแหน่ง</h4>
-                <p class="text-[11px] text-slate-500">Leave by Position (แท่ง = วันลา · เส้น = % แกนขวา)</p>
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800">1. กราฟการลารวมรายวันตามตำแหน่ง</h4>
+                  <p class="text-[11px] text-slate-500">Leave by Position (แท่ง = วันลา · เส้น = % แกนขวา)</p>
+                </div>
+                <span class="text-[11px] text-slate-400">ขยายเต็มความกว้าง</span>
               </div>
-              <div class="h-72 flex-1">
+              <div class="h-80 w-full">
                 <canvas id="leaveByPositionChart"></canvas>
               </div>
             </div>
 
-            <!-- Chart 2: Daily / Weekly / Monthly Leave & Absence Summary -->
-            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-              <div class="mb-2">
-                <h4 class="text-sm font-bold text-slate-800">2. กราฟสรุปตามรายวัน / สัปดาห์ / เดือน</h4>
-                <p class="text-[11px] text-slate-500">เปรียบเทียบยอด ลา · ขาด · มาสาย (รายวัน / รายสัปดาห์ / รายเดือน)</p>
+            <!-- Row 2: Chart 2 & Chart 3 on the same line -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                <div class="mb-2">
+                  <h4 class="text-sm font-bold text-slate-800">2. กราฟสรุปตามรายวัน / สัปดาห์ / เดือน</h4>
+                  <p class="text-[11px] text-slate-500">เปรียบเทียบยอด ลา · ขาด · มาสาย (รายวัน / รายสัปดาห์ / รายเดือน)</p>
+                </div>
+                <div class="h-72 w-full">
+                  <canvas id="periodSummaryChart"></canvas>
+                </div>
               </div>
-              <div class="h-72 flex-1">
-                <canvas id="periodSummaryChart"></canvas>
-              </div>
-            </div>
 
-            <!-- Chart 3: Daily / Weekly / Monthly Attendance & Leave Rate % -->
-            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-              <div class="mb-2">
-                <h4 class="text-sm font-bold text-slate-800">3. กราฟอัตรา % รายวัน / สัปดาห์ / เดือน</h4>
-                <p class="text-[11px] text-slate-500">สัดส่วน % มาปกติ · % ลา · % ขาด · % สาย แยกรายช่วงเวลา</p>
-              </div>
-              <div class="h-72 flex-1">
-                <canvas id="periodRateChart"></canvas>
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                <div class="mb-2">
+                  <h4 class="text-sm font-bold text-slate-800">3. กราฟอัตรา % รายวัน / สัปดาห์ / เดือน</h4>
+                  <p class="text-[11px] text-slate-500">สัดส่วน % มาปกติ · % ลา · % ขาด · % สาย แยกรายช่วงเวลา</p>
+                </div>
+                <div class="h-72 w-full">
+                  <canvas id="periodRateChart"></canvas>
+                </div>
               </div>
             </div>
           </div>
@@ -417,7 +426,7 @@
         <!-- DAILY ALERT TABLE (Missing Punch & Late) -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-800">รายการแจ้งเตือนรายวัน: ขาดเวลาสแกน และ มาสาย</h3>
+            <h3 class="text-sm font-bold text-slate-800">รายการแจ้งเตือนรายวัน: ไม่มีเวลาทำงาน / ขาด / หาย (วัน Normal ไม่สแกน & ไม่ได้ลา) และ มาสาย</h3>
             <span class="text-xs text-slate-500">กดแก้ไขเวลาได้ทันที</span>
           </div>
           <div class="table-scroll overflow-x-auto">
@@ -615,6 +624,65 @@
         </div>
       </section>
 
+            <!-- CALENDAR VIEW (NORMAL / OFFDAY) -->
+      <section id="view-calendar" class="hidden space-y-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">ปฏิทินประเภทวันทำงาน (CALENDAR — Normal / Offday)</h2>
+              <p class="text-xs text-slate-500">ค่าเริ่มต้นนับเฉพาะ จ.-ศ. เป็น Normal และ ส.-อา. เป็น Offday (วัน Offday ไม่คิดขาด/สาย และคิดโอทีตามกฎวันหยุด) สามารถแก้ไขรายวันหรืออัปโหลดไฟล์ Excel/CSV ได้</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="file" id="calExcelInput" accept=".xlsx,.xls,.csv" onchange="handleCalendarExcelFile(event)" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5" />
+              <button onclick="confirmImportCalendar()" id="confirmCalImportBtn" disabled class="bg-emerald-600 disabled:bg-slate-300 text-white text-xs px-3.5 py-2 rounded-lg font-semibold">
+                ยืนยันอัปโหลดปฏิทิน (<span id="calPreviewCount">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <form onsubmit="saveSingleCalendarDay(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end pt-2 border-t border-slate-100">
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">เลือกวันที่</label>
+              <input type="date" id="calEditDate" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">ประเภทวัน</label>
+              <select id="calEditType" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs">
+                <option value="NORMAL">Normal (วันทำงานปกติ)</option>
+                <option value="OFFDAY">Offday (วันหยุด / ไม่คิดขาด-สาย)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">หมายเหตุวันหยุด / ปฏิทิน</label>
+              <input type="text" id="calEditNote" placeholder="เช่น วันหยุดประจำสัปดาห์ / วันหยุดพิเศษ" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+            </div>
+            <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white text-xs py-2 px-4 rounded-lg font-semibold">
+              บันทึกประเภทวัน
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 font-bold text-sm text-slate-800">
+            ตารางปฏิทินตามช่วงวันที่เลือก (<span id="calRangeLabel">-</span>)
+          </div>
+          <div class="table-scroll overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-700 border-b">
+                <tr>
+                  <th class="py-2.5 px-3">วันที่</th>
+                  <th class="py-2.5 px-3">วันในสัปดาห์</th>
+                  <th class="py-2.5 px-3">ประเภทวัน (Normal / Offday)</th>
+                  <th class="py-2.5 px-3">หมายเหตุ</th>
+                  <th class="py-2.5 px-3 text-right">สลับประเภทวัน</th>
+                </tr>
+              </thead>
+              <tbody id="calendarTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- 4. LEAVES VIEW -->
       <section id="view-leaves" class="hidden space-y-4">
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
@@ -726,6 +794,22 @@
               </select>
             </div>
             <div>
+              <label class="block text-xs text-slate-600 mb-1">วันเริ่มงาน / เข้างาน</label>
+              <input type="date" id="empStartDate" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">วันลาออก (ถ้ามี)</label>
+              <input type="date" id="empEndDate" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">ประเมิน (Day)</label>
+              <input type="number" id="empEvalDay" min="0" placeholder="เช่น 30, 118" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">สถานะผ่านโปร (119 วัน)</label>
+              <input type="text" id="empProbationStatus" placeholder="อัตโนมัติหรือแก้เอง" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+            </div>
+            <div>
               <label class="block text-xs text-slate-600 mb-1">รูปประจำตัว</label>
               <input type="file" id="empPhoto" accept="image/*" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs" />
             </div>
@@ -738,6 +822,25 @@
               </button>
             </div>
           </form>
+        </div>
+
+                <!-- Position Headcount Breakdown & 119-Day Probation Alert -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">สรุปจำนวนพนักงานแยกตามตำแหน่ง</h3>
+              <span id="empTotalCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">รวม 0 คน</span>
+            </div>
+            <div id="empPositionSummaryChips" class="flex flex-wrap gap-2 pt-1"></div>
+          </div>
+
+          <div class="bg-white p-4 rounded-xl border border-amber-200 bg-amber-50/30 shadow-sm space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-amber-900">แจ้งเตือนประเมินผ่านทดลองงาน (เกณฑ์ 119 วัน)</h3>
+              <span id="probationAlertCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900">0 คน</span>
+            </div>
+            <div id="probationAlertList" class="space-y-1.5 text-xs max-h-40 overflow-y-auto"></div>
+          </div>
         </div>
 
         <div id="employeesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
@@ -766,6 +869,15 @@
     </div>
   </div>
 
+  <!-- Enlarged Profile Photo Modal -->
+  <div id="photoModal" onclick="closePhotoModal()" class="fixed inset-0 bg-slate-950/75 hidden items-center justify-center z-50 p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-md w-full p-5 space-y-3 text-center">
+      <h3 id="photoModalTitle" class="text-sm font-bold text-slate-900">รูปโปรไฟล์พนักงาน</h3>
+      <div id="photoModalBody" class="flex justify-center items-center py-2"></div>
+      <button onclick="closePhotoModal()" class="px-4 py-1.5 text-xs rounded-lg bg-slate-900 text-white font-semibold">ปิดหน้าต่าง</button>
+    </div>
+  </div>
+
   <script>
     const SUPABASE_URL = "https://vmmybczjjiuvdgoavxzk.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_1shOWsf9fqAQP8rM4q5rFA_yf4Ct1Ww";
@@ -779,13 +891,13 @@
       console.warn("Supabase init fallback:", e);
     }
 
-    const STORAGE_KEY = "ATTENDANCE_OT_GMT1_GMT2_V5";
+    const STORAGE_KEY = "ATTENDANCE_OT_GMT1_GMT2_V6";
 
     const DEFAULT_EMPLOYEES = [
-      { id: "emp-1", code: "GMT1-001", name: "สมชาย ใจดี", dept: "Assembly", site: "GMT1", startDate: "2025-01-01", endDate: "", avatar: "" },
-      { id: "emp-2", code: "GMT1-002", name: "สมหญิง รักงาน", dept: "QC", site: "GMT1", startDate: "2025-01-01", endDate: "", avatar: "" },
-      { id: "emp-3", code: "GMT2-001", name: "วิชัย มั่นคง", dept: "Logistics", site: "GMT2", startDate: "2025-01-01", endDate: "", avatar: "" },
-      { id: "emp-4", code: "GMT2-002", name: "นิตยา สุขสันต์", dept: "Production", site: "GMT2", startDate: "2025-01-01", endDate: "", avatar: "" }
+      { id: "emp-1", code: "GMT1-001", name: "สมชาย ใจดี", dept: "Assembly", site: "GMT1", startDate: "2026-08-12", endDate: "", evalDay: 118, probationStatus: "", avatar: "" },
+      { id: "emp-2", code: "GMT1-002", name: "สมหญิง รักงาน", dept: "QC", site: "GMT1", startDate: "2026-07-15", endDate: "", evalDay: 145, probationStatus: "ผ่านโปร", avatar: "" },
+      { id: "emp-3", code: "GMT2-001", name: "วิชัย มั่นคง", dept: "Logistics", site: "GMT2", startDate: "2026-11-08", endDate: "", evalDay: 30, probationStatus: "", avatar: "" },
+      { id: "emp-4", code: "GMT2-002", name: "นิตยา สุขสันต์", dept: "Production", site: "GMT2", startDate: "2026-09-01", endDate: "", evalDay: 98, probationStatus: "", avatar: "" }
     ];
 
     function pad2(n) { return String(n).padStart(2, "0"); }
@@ -805,6 +917,7 @@
       employees: [...DEFAULT_EMPLOYEES],
       rawScans: [],
       leaves: [],
+      calendarDays: {}, // dateStr -> { type: "NORMAL" | "OFFDAY", note: string }
       attendanceOverrides: {}
     };
 
@@ -813,18 +926,44 @@
     let empByIdLookup = new Map();
     let pendingRawScansImport = [];
     let pendingEmployeesImport = [];
+    let pendingCalendarImport = [];
     let leaveByPosChartInstance = null;
     let periodSummaryChartInstance = null;
     let periodRateChartInstance = null;
     let searchDebounceTimer = null;
 
-    function renderAvatar(emp, sizeClass = "w-9 h-9", textClass = "text-xs") {
+    function openPhotoModal(empId) {
+      const emp = empByIdLookup.get(String(empId));
+      if (!emp) return;
+      document.getElementById("photoModalTitle").textContent = `${emp.name} (${emp.code}) • ${emp.dept || "-"} • ${emp.site}`;
+      const body = document.getElementById("photoModalBody");
+      const safeName = String(emp.name || "?").replace(/"/g, "&quot;");
+      if (emp.avatar) {
+        body.innerHTML = `<img src="${emp.avatar}" alt="${safeName}" class="w-64 h-64 rounded-2xl object-cover border-2 border-slate-200 shadow-md" />`;
+      } else {
+        const initial = String(emp.name || "?").trim().slice(0, 1) || "?";
+        body.innerHTML = `<div class="w-48 h-48 rounded-2xl bg-slate-200 text-slate-700 font-extrabold text-6xl flex items-center justify-center border-2 border-slate-300">${initial}</div>`;
+      }
+      const m = document.getElementById("photoModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closePhotoModal() {
+      const m = document.getElementById("photoModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function renderAvatar(emp, sizeClass = "w-9 h-9", textClass = "text-xs", clickable = true) {
       const safeName = String(emp?.name || "?");
       const initial = safeName.trim().slice(0, 1) || "?";
+      const clickAttr = clickable && emp?.id ? `onclick="openPhotoModal('${emp.id}')" title="กดเพื่อขยายดูรูป"` : "";
+      const cursorClass = clickable && emp?.id ? "cursor-pointer hover:ring-2 hover:ring-emerald-400 transition" : "";
       if (emp && emp.avatar) {
-        return `<img src="${emp.avatar}" alt="${safeName.replace(/"/g, "&quot;")}" class="${sizeClass} rounded-full object-cover border border-slate-200 shrink-0" />`;
+        return `<img src="${emp.avatar}" alt="${safeName.replace(/"/g, "&quot;")}" ${clickAttr} class="${sizeClass} ${cursorClass} rounded-full object-cover border border-slate-200 shrink-0" />`;
       }
-      return `<div class="${sizeClass} rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center ${textClass} shrink-0">${initial}</div>`;
+      return `<div ${clickAttr} class="${sizeClass} ${cursorClass} rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center ${textClass} shrink-0">${initial}</div>`;
     }
 
     function toggleSidebar() {
@@ -899,9 +1038,28 @@
       }
     }
 
+    // Rule 6: Calendar defaults to Mon-Fri = NORMAL, Sat-Sun = OFFDAY unless overridden
+    function getCalendarDayInfo(dateStr) {
+      if (state.calendarDays && state.calendarDays[dateStr]) {
+        return {
+          type: state.calendarDays[dateStr].type === "OFFDAY" ? "OFFDAY" : "NORMAL",
+          note: state.calendarDays[dateStr].note || "",
+          isOverride: true
+        };
+      }
+      const d = new Date(dateStr + "T00:00:00");
+      const dow = d.getDay(); // 0=Sun, 1=Mon..5=Fri, 6=Sat
+      const isMonFri = dow >= 1 && dow <= 5;
+      return {
+        type: isMonFri ? "NORMAL" : "OFFDAY",
+        note: isMonFri ? "วันทำงาน จ.-ศ." : "วันหยุดประจำสัปดาห์ (ส.-อา.)",
+        isOverride: false
+      };
+    }
+
     function loadLocalState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("ATTENDANCE_OT_GMT1_GMT2_V5");
         if (raw) {
           const parsed = JSON.parse(raw);
           state = {
@@ -910,6 +1068,7 @@
             employees: Array.isArray(parsed.employees) && parsed.employees.length ? parsed.employees : [...DEFAULT_EMPLOYEES],
             rawScans: Array.isArray(parsed.rawScans) ? parsed.rawScans : [],
             leaves: Array.isArray(parsed.leaves) ? parsed.leaves : [],
+            calendarDays: parsed.calendarDays && typeof parsed.calendarDays === "object" ? parsed.calendarDays : {},
             attendanceOverrides: parsed.attendanceOverrides && typeof parsed.attendanceOverrides === "object" ? parsed.attendanceOverrides : {}
           };
         }
@@ -935,6 +1094,7 @@
           employees: state.employees,
           rawScans: state.rawScans,
           leaves: state.leaves,
+          calendarDays: state.calendarDays,
           attendanceOverrides: state.attendanceOverrides
         }));
       } catch (e) {
@@ -996,8 +1156,10 @@
             name: String(e.name || e.full_name || "ไม่ระบุชื่อ").replace(/\s+/g, " ").trim(),
             dept: String(e.dept || e.department || e.position || "General").trim(),
             site: String(e.site || "GMT1").toUpperCase().includes("GMT2") ? "GMT2" : "GMT1",
-            startDate: e.start_date || "2020-01-01",
+            startDate: e.start_date || "2026-01-01",
             endDate: e.end_date || "",
+            evalDay: e.eval_day ?? "",
+            probationStatus: e.probation_status || "",
             avatar: e.avatar_url || e.avatar || ""
           }));
           mergeEmployeeRecords(mappedEmps);
@@ -1030,7 +1192,7 @@
             const key = `${r.date}_${r.emp_id}`;
             nextOverrides[key] = {
               shift: r.shift || "DAY",
-              dayType: r.day_type || "workday",
+              dayType: r.day_type || "NORMAL",
               timeIn: r.time_in || "",
               timeOut: r.time_out || "",
               breakOt: Number(r.break_ot || 0),
@@ -1109,22 +1271,34 @@
       return list.find(l => dateStr >= l.startDate && dateStr <= l.endDate) || null;
     }
 
+    // Rule 9: OT counted in 30-minute blocks (0.5 hr), <30 mins = 0. Break period not counted unless explicit breakOt.
+    function roundToHalfHourFloor(hoursFloat) {
+      if (!hoursFloat || hoursFloat <= 0) return 0;
+      const halfHours = Math.floor((hoursFloat + 1e-9) * 2);
+      return Number((halfHours * 0.5).toFixed(2));
+    }
+
+    // Rule 6, 7, 8, 9, 10 calculation engine
     function computeRowForEmployee(emp, dateStr) {
       const key = `${dateStr}_${emp.id}`;
       const raw = scanLookup.get(`${dateStr}__${emp.id}`) || { minIn: "", maxOut: "" };
       const ov = state.attendanceOverrides[key] || {};
+      const calInfo = getCalendarDayInfo(dateStr);
+
+      // Day type comes from Calendar (NORMAL / OFFDAY), or override if explicitly set
+      const dayType = ov.dayType || calInfo.type; // "NORMAL" or "OFFDAY"
+      const isOffday = dayType === "OFFDAY";
 
       const timeIn = ov.timeIn !== undefined ? ov.timeIn : raw.minIn;
       const timeOut = ov.timeOut !== undefined ? ov.timeOut : raw.maxOut;
       const shift = ov.shift || detectShiftFromTimeIn(timeIn);
-      const dayType = ov.dayType || "workday";
-      const breakOt = Math.max(0, Number(ov.breakOt || 0));
-      const preOt = Math.max(0, Number(ov.preOt || 0));
+      const breakOt = roundToHalfHourFloor(Math.max(0, Number(ov.breakOt || 0)));
+      const preOt = roundToHalfHourFloor(Math.max(0, Number(ov.preOt || 0)));
 
       const employmentActive = isEmployeeActiveOnDate(emp, dateStr);
       const leaveInfo = findLeaveOnDate(emp.id, dateStr);
       let lateMinutes = 0;
-      let status = "ปกติ";
+      let status = "ปฏิบัติงานปกติ";
       let statusCategory = "ACTIVE";
       let ot1_0 = 0;
       let ot1_5 = 0;
@@ -1133,6 +1307,7 @@
       const inMins = parseMinutes(timeIn);
       const outMins = parseMinutes(timeOut);
 
+      // Rule 8: Late starts at 07:31 (451 mins) for DAY, 19:31 (1171 mins) for NIGHT
       const shiftStart = shift === "DAY" ? 7 * 60 + 30 : 19 * 60 + 30;
       const shiftEnd = shift === "DAY" ? 16 * 60 + 30 : 4 * 60 + 30 + 1440;
 
@@ -1142,46 +1317,66 @@
       } else if (leaveInfo) {
         status = `ลา (${leaveInfo.type})`;
         statusCategory = "LEAVE";
-      } else if (!timeIn && !timeOut) {
-        status = "ขาดงาน/ไม่สแกน";
-        statusCategory = "ABSENT";
-      } else if (!timeIn || !timeOut) {
-        status = "ขาดเวลาสแกน";
-        statusCategory = "ABSENT";
-      } else {
-        let actualIn = inMins;
-        if (shift === "NIGHT" && actualIn < 12 * 60) actualIn += 1440;
-        if (actualIn > shiftStart) lateMinutes = actualIn - shiftStart;
+      } else if (isOffday) {
+        // Rule 7 & Rule 10: Offday does not count absent/late; first 8 hrs (excl. break) = 1.0x, >8 hrs = 3.0x (in 30-min blocks)
+        if (inMins !== null && outMins !== null) {
+          let actualIn = inMins;
+          let actualOut = outMins;
+          if (shift === "NIGHT" && actualIn < 12 * 60) actualIn += 1440;
+          if (shift === "NIGHT" && actualOut < 12 * 60) actualOut += 1440;
+          if (actualOut < actualIn) actualOut += 1440;
 
-        let actualOut = outMins;
-        if (shift === "NIGHT" && actualOut < 12 * 60) actualOut += 1440;
-        if (actualOut < actualIn) actualOut += 1440;
+          // Exclude 1-hr standard break from working hours on offday
+          const workedHoursRaw = Math.max(0, (actualOut - actualIn - 60) / 60);
+          const first8Raw = Math.min(8, workedHoursRaw);
+          const over8Raw = Math.max(0, workedHoursRaw - 8);
 
-        const workedMins = Math.max(0, actualOut - actualIn - 60);
-        const workedHours = workedMins / 60;
-
-        if (dayType === "offday") {
-          ot1_0 = Number(Math.min(8, workedHours).toFixed(2));
-          ot3_0 = Number((Math.max(0, workedHours - 8) + breakOt + preOt).toFixed(2));
+          ot1_0 = roundToHalfHourFloor(first8Raw);
+          ot3_0 = roundToHalfHourFloor(over8Raw + breakOt + preOt);
+          status = workedHoursRaw > 0 ? "วันหยุด (Offday)" : "วันหยุด (Offday)";
         } else {
-          const extraMinsAfterShift = Math.max(0, actualOut - shiftEnd);
-          const extraHours = extraMinsAfterShift / 60;
-          ot1_5 = Number((extraHours + breakOt + preOt).toFixed(2));
+          ot3_0 = roundToHalfHourFloor(breakOt + preOt);
+          status = "วันหยุด (Offday)";
         }
-
-        if (lateMinutes > 0) {
-          status = `มาสาย (${lateMinutes} น.)`;
-          statusCategory = "LATE";
+        statusCategory = "ACTIVE";
+      } else {
+        // NORMAL workday
+        if (!timeIn && !timeOut) {
+          status = "ไม่มีเวลาทำงาน/ขาด/หาย";
+          statusCategory = "ABSENT";
+        } else if (!timeIn || !timeOut) {
+          status = "ขาดเวลาสแกน";
+          statusCategory = "ABSENT";
         } else {
-          status = "ปฏิบัติงานปกติ";
-          statusCategory = "ACTIVE";
+          let actualIn = inMins;
+          if (shift === "NIGHT" && actualIn < 12 * 60) actualIn += 1440;
+          if (actualIn > shiftStart) {
+            lateMinutes = actualIn - shiftStart; // e.g. 07:31 -> 451 - 450 = 1 min
+          }
+
+          let actualOut = outMins;
+          if (shift === "NIGHT" && actualOut < 12 * 60) actualOut += 1440;
+          if (actualOut < actualIn) actualOut += 1440;
+
+          // Rule 9: OT after shift in 30-min blocks (0.5 hr), break period not counted
+          const extraHoursAfterShift = Math.max(0, (actualOut - shiftEnd) / 60);
+          ot1_5 = roundToHalfHourFloor(extraHoursAfterShift + breakOt + preOt);
+
+          if (lateMinutes > 0) {
+            status = `มาสาย (${lateMinutes} น.)`;
+            statusCategory = "LATE";
+          } else {
+            status = "ปฏิบัติงานปกติ";
+            statusCategory = "ACTIVE";
+          }
         }
       }
 
       const isOnLeave = statusCategory === "LEAVE";
-      const isMissingPunch = !isOnLeave && statusCategory === "ABSENT" && Boolean(timeIn || timeOut);
-      const isAbsentNoScan = !isOnLeave && statusCategory === "ABSENT" && !timeIn && !timeOut;
-      const isLate = !isOnLeave && statusCategory === "LATE";
+      // Rule 7: Offday never counts as absent or late
+      const isMissingPunch = !isOffday && !isOnLeave && statusCategory === "ABSENT" && Boolean(timeIn || timeOut);
+      const isAbsentNoScan = !isOffday && !isOnLeave && statusCategory === "ABSENT" && !timeIn && !timeOut;
+      const isLate = !isOffday && !isOnLeave && statusCategory === "LATE";
       const isPresent = !isOnLeave && statusCategory !== "RESIGNED" && Boolean(timeIn || timeOut);
 
       return {
@@ -1189,6 +1384,8 @@
         employmentActive,
         shift,
         dayType,
+        isOffday,
+        calNote: calInfo.note,
         timeIn,
         timeOut,
         lateMinutes,
@@ -1263,7 +1460,7 @@
       const cur = new Date(startStr + "T00:00:00");
       const end = new Date(endStr + "T00:00:00");
       let guard = 0;
-      while (cur <= end && guard < 93) {
+      while (cur <= end && guard < 120) {
         result.push(toISO(cur));
         cur.setDate(cur.getDate() + 1);
         guard++;
@@ -1288,7 +1485,7 @@
       let totalOt1_5 = 0;
       let totalOt3_0 = 0;
 
-      const dailyTrend = [];
+      const missingAlerts = [];
       const individualMap = new Map();
       emps.forEach(e => {
         individualMap.set(e.id, {
@@ -1313,32 +1510,37 @@
 
       for (let di = 0; di < activeEmpsByDate.length; di++) {
         const { date: d, activeEmps } = activeEmpsByDate[di];
-        let dayLate = 0;
-        let dayAbsent = 0;
-        let dayLeave = 0;
-
         for (let ei = 0; ei < activeEmps.length; ei++) {
           const emp = activeEmps[ei];
           const r = computeRowForEmployee(emp, d);
           const ind = individualMap.get(emp.id);
 
-          if (r.dayType === "workday") {
+          // Rule 6: Only NORMAL days count as working days
+          if (!r.isOffday) {
             totalWorkdays += 1;
             if (ind) ind.workdays += 1;
           }
           if (r.isLate) {
             totalLate += 1;
-            dayLate += 1;
             if (ind) ind.late += 1;
           }
           if (r.isAbsentAny) {
             totalAbsent += 1;
-            dayAbsent += 1;
             if (ind) ind.absent += 1;
+            // Rule 11: Normal day with no timeIn/timeOut and no leave
+            missingAlerts.push({
+              date: d,
+              emp,
+              shift: r.shift,
+              timeIn: r.timeIn,
+              timeOut: r.timeOut,
+              reason: (!r.timeIn && !r.timeOut)
+                ? "วัน Normal ไม่มีเวลาเข้า-ออกงาน และไม่ได้คีย์ลา"
+                : "วัน Normal ขาดเวลาสแกนเข้า/ออก และไม่ได้คีย์ลา"
+            });
           }
           if (r.isOnLeave) {
             totalLeave += 1;
-            dayLeave += 1;
             if (ind) ind.leave += 1;
           }
           if (r.isPresent) totalPresent += 1;
@@ -1346,15 +1548,9 @@
           totalOt1_0 += r.ot1_0;
           totalOt1_5 += r.ot1_5;
           totalOt3_0 += r.ot3_0;
-          if (ind) ind.ot += r.ot1_0 + r.ot1_5 + r.ot3_0;
+          if (ind) ind.ot = roundToHalfHourFloor(ind.ot + r.ot1_0 + r.ot1_5 + r.ot3_0);
         }
-
-        dailyTrend.push({ date: d, late: dayLate, absent: dayAbsent, leave: dayLeave });
       }
-
-      individualMap.forEach(ind => {
-        ind.ot = Number(ind.ot.toFixed(2));
-      });
 
       const pct = (num, den) => den > 0 ? ((num / den) * 100).toFixed(1) : "0.0";
       const latePct = pct(totalLate, totalWorkdays);
@@ -1382,11 +1578,11 @@
         absentPct,
         leavePct,
         onTimePct,
-        totalOt1_0,
-        totalOt1_5,
-        totalOt3_0,
-        totalOt: totalOt1_0 + totalOt1_5 + totalOt3_0,
-        dailyTrend,
+        totalOt1_0: Number(totalOt1_0.toFixed(2)),
+        totalOt1_5: Number(totalOt1_5.toFixed(2)),
+        totalOt3_0: Number(totalOt3_0.toFixed(2)),
+        totalOt: Number((totalOt1_0 + totalOt1_5 + totalOt3_0).toFixed(2)),
+        missingAlerts,
         individualList
       };
     }
@@ -1405,14 +1601,15 @@
         .slice(0, 10);
 
       if (!top10.length) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-4 text-center text-slate-400">ไม่พบพนักงานที่มีวันขาดหรือวันลาในช่วง Overall ตามตัวกรอง</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-4 text-center text-slate-400">ไม่พบพนักงานที่มีวันขาดหรือวันลาในช่วงวันที่เลือกตามตัวกรอง</td></tr>`;
         return;
       }
 
+      // Rule 2: Larger avatar in Top 10 + click to enlarge
       tbody.innerHTML = top10.map((item, idx) => `
         <tr class="hover:bg-slate-50">
           <td class="py-2 px-3 font-bold text-slate-800">#${idx + 1}</td>
-          <td class="py-2 px-3">${renderAvatar(item, "w-8 h-8", "text-[11px]")}</td>
+          <td class="py-2 px-3">${renderAvatar(item, "w-14 h-14", "text-base", true)}</td>
           <td class="py-2 px-3 font-mono text-slate-600">${item.code}</td>
           <td class="py-2 px-3 font-medium text-slate-900">${item.name}</td>
           <td class="py-2 px-3 text-slate-700">${item.dept}</td>
@@ -1475,7 +1672,7 @@
 
         return `
           <tr class="hover:bg-slate-50">
-            <td class="py-2 px-3">${renderAvatar(emp, "w-8 h-8", "text-[11px]")}</td>
+            <td class="py-2 px-3">${renderAvatar(emp, "w-9 h-9", "text-xs", true)}</td>
             <td class="py-2 px-3 font-mono text-slate-600">${emp.code}</td>
             <td class="py-2 px-3 font-semibold text-slate-900">${emp.name}</td>
             <td class="py-2 px-3 text-slate-700">${emp.dept || "-"}</td>
@@ -1493,7 +1690,7 @@
     }
 
     function renderDashboard(dailyRows, dateStr, overallData) {
-      const workdaysToday = dailyRows.filter(r => r.dayType === "workday").length;
+      const workdaysToday = dailyRows.filter(r => !r.isOffday).length;
       const baseDen = workdaysToday > 0 ? workdaysToday : dailyRows.length;
       const pct = (n, d) => d > 0 ? ((n / d) * 100).toFixed(1) : "0.0";
 
@@ -1509,7 +1706,8 @@
       const dAbsentPct = pct(dAbsent, baseDen);
       const dLeavePct = pct(dLeave, baseDen);
 
-      document.getElementById("dailyDateBadge").textContent = `วันที่: ${dateStr}`;
+      const calToday = getCalendarDayInfo(dateStr);
+      document.getElementById("dailyDateBadge").textContent = `วันที่: ${dateStr} (${calToday.type})`;
       document.getElementById("daily-total").textContent = dailyRows.length;
       document.getElementById("daily-workdays").textContent = workdaysToday;
       document.getElementById("daily-present").textContent = dPresent;
@@ -1523,57 +1721,40 @@
       document.getElementById("daily-ot").textContent = (dOt1 + dOt15 + dOt3).toFixed(1);
       document.getElementById("daily-ot-detail").textContent = `1.0x: ${dOt1.toFixed(1)} | 1.5x: ${dOt15.toFixed(1)} | 3.0x: ${dOt3.toFixed(1)}`;
 
-      document.getElementById("overallRangeBadge").textContent = `ช่วง: ${state.overallStartDate} ถึง ${state.overallEndDate}`;
-      document.getElementById("overall-workdays").textContent = overallData.totalWorkdays;
-      document.getElementById("overall-days-count").textContent = overallData.datesCount;
-      document.getElementById("overall-late").textContent = overallData.totalLate;
-      document.getElementById("overall-late-pct").textContent = `${overallData.latePct}% ต่อวันทำงาน`;
-      document.getElementById("overall-absent").textContent = overallData.totalAbsent;
-      document.getElementById("overall-absent-pct").textContent = `${overallData.absentPct}% ต่อวันทำงาน`;
-      document.getElementById("overall-leave").textContent = overallData.totalLeave;
-      document.getElementById("overall-leave-pct").textContent = `${overallData.leavePct}% ต่อวันทำงาน`;
-      document.getElementById("overall-ontime-pct").textContent = `${overallData.onTimePct}%`;
-      document.getElementById("overall-ot").textContent = overallData.totalOt.toFixed(1);
-      document.getElementById("overall-ot-detail").textContent = `1.0x: ${overallData.totalOt1_0.toFixed(1)} | 1.5x: ${overallData.totalOt1_5.toFixed(1)} | 3.0x: ${overallData.totalOt3_0.toFixed(1)}`;
-
       renderTop10AbsentLeave(overallData.individualList);
 
-      const indBody = document.getElementById("individualSummaryBody");
-      indBody.innerHTML = overallData.individualList.map(item => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-2 px-3 font-mono text-slate-600">${item.code}</td>
-          <td class="py-2 px-3 font-medium text-slate-900">${item.name}</td>
-          <td class="py-2 px-3 text-slate-700">${item.dept}</td>
-          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">${item.site}</span></td>
-          <td class="py-2 px-3">${item.workdays}</td>
-          <td class="py-2 px-3 text-amber-700 font-semibold">${item.late}</td>
-          <td class="py-2 px-3 text-amber-700">${item.latePct}%</td>
-          <td class="py-2 px-3 text-rose-700 font-semibold">${item.absent}</td>
-          <td class="py-2 px-3 text-rose-700">${item.absentPct}%</td>
-          <td class="py-2 px-3 text-indigo-700 font-semibold">${item.leave}</td>
-          <td class="py-2 px-3 text-indigo-700">${item.leavePct}%</td>
-          <td class="py-2 px-3 font-bold text-blue-700">${item.ot.toFixed(2)}</td>
-        </tr>
-      `).join("");
+      // Rule 11: Alert list showing missing time / absent / no scan on NORMAL days without leave (plus today's alerts)
+      const alerts = overallData.missingAlerts && overallData.missingAlerts.length
+        ? overallData.missingAlerts.slice(0, 50)
+        : dailyRows.filter(r => r.isMissingPunch || r.isAbsentAny || r.isLate).map(r => ({
+            date: dateStr,
+            emp: r.emp,
+            shift: r.shift,
+            timeIn: r.timeIn,
+            timeOut: r.timeOut,
+            reason: r.status
+          }));
 
-      const alerts = dailyRows.filter(r => r.isMissingPunch || r.isLate);
       const alertBody = document.getElementById("alertTableBody");
       if (!alerts.length) {
-        alertBody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400">ไม่พบรายการขาดเวลาสแกนหรือมาสายในวันที่เลือก</td></tr>`;
+        alertBody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400">ไม่พบรายการขาดเวลาสแกน / ไม่มีเวลาทำงานในวัน Normal หรือมาสายในช่วงที่เลือก</td></tr>`;
       } else {
-        alertBody.innerHTML = alerts.map(r => `
-          <tr>
-            <td class="py-2.5 px-3 font-medium">${r.emp.name} <span class="text-slate-400">(${r.emp.code})</span></td>
-            <td class="py-2.5 px-3 text-slate-600">${r.emp.dept || "-"}</td>
-            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">${r.emp.site}</span></td>
-            <td class="py-2.5 px-3">${r.shift === "DAY" ? "กะเช้า" : "กะดึก"}</td>
-            <td class="py-2.5 px-3">${r.timeIn || '<span class="text-rose-600 font-semibold">ไม่มี</span>'}</td>
-            <td class="py-2.5 px-3">${r.timeOut || '<span class="text-rose-600 font-semibold">ไม่มี</span>'}</td>
+        alertBody.innerHTML = alerts.map(item => `
+          <tr class="hover:bg-rose-50/30">
+            <td class="py-2.5 px-3 font-medium">
+              ${item.emp.name} <span class="text-slate-400">(${item.emp.code})</span>
+              <div class="text-[11px] text-rose-700 font-medium">${item.reason} • วันที่ ${item.date}</div>
+            </td>
+            <td class="py-2.5 px-3 text-slate-600">${item.emp.dept || "-"}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">${item.emp.site}</span></td>
+            <td class="py-2.5 px-3">${item.shift === "DAY" ? "กะเช้า" : "กะดึก"}</td>
+            <td class="py-2.5 px-3">${item.timeIn || '<span class="text-rose-600 font-semibold">ไม่มี</span>'}</td>
+            <td class="py-2.5 px-3">${item.timeOut || '<span class="text-rose-600 font-semibold">ไม่มี</span>'}</td>
             <td class="py-2.5 px-3">
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${r.isMissingPunch ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"}">${r.status}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700">แจ้งเตือน</span>
             </td>
             <td class="py-2.5 px-3 text-right">
-              <button onclick="openEditModal('${r.emp.id}')" class="bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded text-[11px]">แก้ไขเวลา</button>
+              <button onclick="openEditModal('${item.emp.id}', '${item.date}')" class="bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded text-[11px]">แก้ไขเวลา</button>
             </td>
           </tr>
         `).join("");
@@ -1582,10 +1763,9 @@
       renderLeaveByPositionAndExecutiveCharts(dailyRows, dateStr, overallData);
     }
 
-
     function getWeekStartISO(dateStr) {
       const d = new Date(dateStr + "T00:00:00");
-      const day = d.getDay(); // 0 = Sun, 1 = Mon
+      const day = d.getDay();
       const diff = day === 0 ? -6 : 1 - day;
       d.setDate(d.getDate() + diff);
       return toISO(d);
@@ -1629,7 +1809,7 @@
 
       dailyRows.forEach(r => {
         const item = ensurePos(r.emp.dept);
-        if (r.dayType === "workday") item.dailyWorkdays += 1;
+        if (!r.isOffday) item.dailyWorkdays += 1;
         if (r.isOnLeave) item.dailyLeave += 1;
       });
 
@@ -1715,7 +1895,6 @@
 
       if (!window.Chart || !dashVisible) return;
 
-      // Plugin to draw data labels on bars and right-axis % pills (matching reference executive chart)
       const comboValueLabelPlugin = {
         id: "comboValueLabelPlugin",
         afterDatasetsDraw(chart) {
@@ -1757,7 +1936,6 @@
         }
       };
 
-      // CHART 1: Leave by Position (Bars = Leave Days [Daily + Overall], Line = % Right Axis)
       const barPalette = ["#3b82f6", "#0ea5e9", "#84cc16", "#7c3aed", "#14b8a6", "#f59e0b", "#ec4899"];
       const posLabels = posList.map(p => p.position);
       const posLeaveDays = posList.map(p => Number(p.overallLeave.toFixed(1)));
@@ -1829,7 +2007,6 @@
         plugins: [comboValueLabelPlugin]
       });
 
-      // Compute Daily, Weekly, and Monthly summaries for Charts 2 & 3
       const filteredEmps = getSiteFilteredEmployees().filter(e => matchesSearchAndDept(e, dateStr));
       const weekStart = getWeekStartISO(dateStr);
       const monthBounds = getMonthBoundsISO(dateStr);
@@ -1844,7 +2021,6 @@
         `รายเดือน (${dateStr.slice(0, 7)})`
       ];
 
-      // CHART 2: Daily / Weekly / Monthly Leave, Absent, Late Count
       const ctx2 = document.getElementById("periodSummaryChart").getContext("2d");
       if (periodSummaryChartInstance) periodSummaryChartInstance.destroy();
       periodSummaryChartInstance = new Chart(ctx2, {
@@ -1887,7 +2063,6 @@
         plugins: [comboValueLabelPlugin]
       });
 
-      // CHART 3: Daily / Weekly / Monthly % Rates (Leave %, Absent %, Late %, On-time %)
       const ctx3 = document.getElementById("periodRateChart").getContext("2d");
       if (periodRateChartInstance) periodRateChartInstance.destroy();
       periodRateChartInstance = new Chart(ctx3, {
@@ -1964,6 +2139,28 @@
       });
     }
 
+    // Rule 12: Ticking shift auto-fills 07:30 for DAY or 19:30 for NIGHT, while remaining editable
+    function onShiftCheckboxChanged(empId, newShift, isChecked) {
+      const dateStr = document.getElementById("selectedDate").value;
+      const key = `${dateStr}_${empId}`;
+      const emp = empByIdLookup.get(String(empId));
+      if (!emp) return;
+      const base = computeRowForEmployee(emp, dateStr);
+      const targetShift = isChecked ? newShift : (newShift === "DAY" ? "NIGHT" : "DAY");
+      const autoTimeIn = targetShift === "DAY" ? "07:30" : "19:30";
+
+      state.attendanceOverrides[key] = {
+        shift: targetShift,
+        dayType: base.dayType,
+        timeIn: autoTimeIn,
+        timeOut: base.timeOut,
+        breakOt: base.breakOt,
+        preOt: base.preOt
+      };
+      saveLocalState();
+      renderAll();
+    }
+
     function updateOverride(empId, field, value) {
       const dateStr = document.getElementById("selectedDate").value;
       const key = `${dateStr}_${empId}`;
@@ -1990,17 +2187,21 @@
         const raw = scanLookup.get(`${dateStr}__${emp.id}`) || { minIn: "" };
         const key = `${dateStr}_${emp.id}`;
         const existing = state.attendanceOverrides[key] || {};
-        existing.shift = detectShiftFromTimeIn(existing.timeIn || raw.minIn);
+        const detectedShift = detectShiftFromTimeIn(existing.timeIn || raw.minIn);
+        existing.shift = detectedShift;
+        if (!existing.timeIn && !raw.minIn) {
+          existing.timeIn = detectedShift === "DAY" ? "07:30" : "19:30";
+        }
         state.attendanceOverrides[key] = existing;
       });
       saveLocalState();
       renderAll();
     }
 
+    // Rule 12: After saving attendance records, reset temporary inputs/overrides on that page for the selected date
     async function saveAttendanceRecords() {
       const dateStr = document.getElementById("selectedDate").value;
       const rows = computeDailyRows(dateStr, getSiteFilteredEmployees());
-      saveLocalState();
 
       if (supabaseClient) {
         try {
@@ -2025,7 +2226,13 @@
           console.warn("Supabase upsert warning:", e);
         }
       }
-      alert("บันทึกข้อมูลการลงเวลาและคำนวณ OT เรียบร้อยแล้วครับ");
+
+      // Reset overrides for this selected date so the page resets cleanly after saving
+      rows.forEach(r => {
+        delete state.attendanceOverrides[`${dateStr}_${r.emp.id}`];
+      });
+      saveLocalState();
+      alert("บันทึกข้อมูลการลงเวลาและคำนวณ OT เรียบร้อยแล้ว และรีเซ็ตค่าในหน้าบันทึกเวลาแล้วครับ");
       renderAll();
     }
 
@@ -2040,19 +2247,19 @@
           <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">${r.emp.site}</span></td>
           <td class="py-2.5 px-3">
             <select onchange="updateOverride('${r.emp.id}', 'dayType', this.value)" class="border border-slate-300 rounded px-2 py-1 text-xs">
-              <option value="workday" ${r.dayType === "workday" ? "selected" : ""}>วันทำงาน</option>
-              <option value="offday" ${r.dayType === "offday" ? "selected" : ""}>วันหยุด</option>
+              <option value="NORMAL" ${r.dayType === "NORMAL" ? "selected" : ""}>Normal</option>
+              <option value="OFFDAY" ${r.dayType === "OFFDAY" ? "selected" : ""}>Offday</option>
             </select>
           </td>
           <td class="py-2.5 px-3">
             <div class="flex items-center gap-2">
               <label class="inline-flex items-center gap-1 cursor-pointer">
-                <input type="checkbox" ${r.shift === "DAY" ? "checked" : ""} onchange="updateOverride('${r.emp.id}', 'shift', 'DAY')" class="rounded text-emerald-600" />
-                <span>เช้า</span>
+                <input type="checkbox" ${r.shift === "DAY" ? "checked" : ""} onchange="onShiftCheckboxChanged('${r.emp.id}', 'DAY', this.checked)" class="rounded text-emerald-600" />
+                <span>เช้า (07:30)</span>
               </label>
               <label class="inline-flex items-center gap-1 cursor-pointer">
-                <input type="checkbox" ${r.shift === "NIGHT" ? "checked" : ""} onchange="updateOverride('${r.emp.id}', 'shift', 'NIGHT')" class="rounded text-indigo-600" />
-                <span>ดึก</span>
+                <input type="checkbox" ${r.shift === "NIGHT" ? "checked" : ""} onchange="onShiftCheckboxChanged('${r.emp.id}', 'NIGHT', this.checked)" class="rounded text-indigo-600" />
+                <span>ดึก (19:30)</span>
               </label>
             </div>
           </td>
@@ -2082,6 +2289,103 @@
           </td>
         </tr>
       `).join("");
+    }
+
+    // Rule 6: Calendar edit & Excel/CSV upload
+    function saveSingleCalendarDay(e) {
+      e.preventDefault();
+      const d = document.getElementById("calEditDate").value;
+      const type = document.getElementById("calEditType").value === "OFFDAY" ? "OFFDAY" : "NORMAL";
+      const note = document.getElementById("calEditNote").value.trim();
+      if (!d) return;
+      state.calendarDays[d] = { type, note };
+      saveLocalState();
+      renderAll();
+    }
+
+    function toggleCalendarDay(dateStr) {
+      const cur = getCalendarDayInfo(dateStr);
+      const nextType = cur.type === "NORMAL" ? "OFFDAY" : "NORMAL";
+      state.calendarDays[dateStr] = {
+        type: nextType,
+        note: nextType === "OFFDAY" ? (cur.note || "วันหยุด (Offday)") : "วันทำงานปกติ (Normal)"
+      };
+      saveLocalState();
+      renderAll();
+    }
+
+    function handleCalendarExcelFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !window.XLSX) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const wb = XLSX.read(e.target.result, { type: "array", cellDates: true });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+        pendingCalendarImport = rows
+          .map(r => {
+            const rawDate = pickField(r, ["วันที่", "date", "cal_date", "วัน"]);
+            const iso = normalizeExcelDate(rawDate);
+            const rawType = String(pickField(r, ["ประเภทวัน", "type", "day_type", "สถานะ"])).toUpperCase();
+            const isOff = rawType.includes("OFF") || rawType.includes("หยุด");
+            const note = String(pickField(r, ["หมายเหตุ", "note", "remark", "คำอธิบาย"])).trim();
+            return { date: iso, type: isOff ? "OFFDAY" : "NORMAL", note };
+          })
+          .filter(x => x.date);
+
+        document.getElementById("calPreviewCount").textContent = pendingCalendarImport.length;
+        document.getElementById("confirmCalImportBtn").disabled = pendingCalendarImport.length === 0;
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function confirmImportCalendar() {
+      if (!pendingCalendarImport.length) return;
+      pendingCalendarImport.forEach(item => {
+        state.calendarDays[item.date] = { type: item.type, note: item.note };
+      });
+      saveLocalState();
+      alert(`อัปโหลดปฏิทิน ${pendingCalendarImport.length} วันเรียบร้อยแล้วครับ`);
+      pendingCalendarImport = [];
+      document.getElementById("calPreviewCount").textContent = "0";
+      document.getElementById("confirmCalImportBtn").disabled = true;
+      document.getElementById("calExcelInput").value = "";
+      renderAll();
+    }
+
+    function renderCalendarView(startStr, endStr, selectedDate) {
+      const calDateInput = document.getElementById("calEditDate");
+      if (calDateInput && !calDateInput.value) calDateInput.value = selectedDate;
+      const labelEl = document.getElementById("calRangeLabel");
+      if (labelEl) labelEl.textContent = `${startStr} ถึง ${endStr}`;
+
+      const tbody = document.getElementById("calendarTableBody");
+      if (!tbody) return;
+
+      const thaiDays = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+      const dates = getDateRangeArray(startStr, endStr);
+      tbody.innerHTML = dates.map(d => {
+        const dt = new Date(d + "T00:00:00");
+        const dayName = thaiDays[dt.getDay()];
+        const info = getCalendarDayInfo(d);
+        const isOff = info.type === "OFFDAY";
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-mono font-semibold">${d}</td>
+            <td class="py-2 px-3">วัน${dayName}</td>
+            <td class="py-2 px-3">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isOff ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"}">
+                ${info.type}
+              </span>
+            </td>
+            <td class="py-2 px-3 text-slate-600">${info.note || "-"}</td>
+            <td class="py-2 px-3 text-right">
+              <button onclick="toggleCalendarDay('${d}')" class="px-2.5 py-1 rounded text-[11px] font-semibold ${isOff ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}">
+                เปลี่ยนเป็น ${isOff ? "NORMAL" : "OFFDAY"}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
     function parseDateTimeParts(val) {
@@ -2269,8 +2573,11 @@
             const sectionRaw = String(pickField(r, ["Section", "ไซต์", "ไซต์งาน", "site", "branch"]) || (allowedSite !== "ALL" ? allowedSite : "GMT1")).trim();
             const site = sectionRaw.toUpperCase().includes("GMT2") ? "GMT2" : "GMT1";
             const dept = String(pickField(r, ["แผนก", "Department", "Position", "position", "department", "ตำแหน่ง"]) || "General").trim();
-            const startDate = normalizeExcelDate(pickField(r, ["วันเริ่มงาน", "start_date", "hire_date"])) || "2020-01-01";
+            const startDate = normalizeExcelDate(pickField(r, ["วันเริ่มงาน", "วันเข้างาน", "start_date", "hire_date"])) || "2026-01-01";
             const endDate = normalizeExcelDate(pickField(r, ["วันลาออก", "end_date", "resign_date"]));
+            const evalDayRaw = pickField(r, ["ประเมิน(Day)", "ประเมิน (Day)", "eval_day", "day"]);
+            const evalDay = evalDayRaw !== "" ? Number(evalDayRaw) : "";
+            const probationStatus = String(pickField(r, ["ผ่านโปร", "สถานะผ่านโปร", "probation_status"])).trim();
             const existed = state.employees.find(x => String(x.code).trim() === code || String(x.id).trim() === code);
             return {
               id: existed ? existed.id : `emp-${code}`,
@@ -2280,6 +2587,8 @@
               dept,
               startDate,
               endDate,
+              evalDay,
+              probationStatus,
               action: existed ? "อัปเดตเดิม" : "เพิ่มใหม่"
             };
           })
@@ -2311,19 +2620,12 @@
 
       mergeEmployeeRecords(pendingEmployeesImport);
 
-      // Ensure imported employees are visible immediately without being hidden by site/date/status filters
       const allowed = getAllowedSite();
       if (allowed === "ALL" && state.siteFilter !== "ALL" && !importedSites.includes(state.siteFilter)) {
         state.siteFilter = "ALL";
         updateSiteButtonsUI();
       }
       document.getElementById("statusFilterSelect").value = "ALL";
-
-      const minStart = pendingEmployeesImport.reduce((acc, item) => (item.startDate && item.startDate < acc ? item.startDate : acc), state.selectedDate);
-      if (minStart < state.selectedDate) {
-        state.selectedDate = minStart;
-        document.getElementById("selectedDate").value = minStart;
-      }
 
       saveLocalState();
 
@@ -2364,26 +2666,11 @@
         "วันที่": dateStr,
         "ไซต์": siteTag,
         "พนักงาน Active": dailyRows.length,
-        "วันทำงานฐาน": dailyRows.filter(r => r.dayType === "workday").length,
+        "วันทำงานฐาน": dailyRows.filter(r => !r.isOffday).length,
         "มาสาย": dailyRows.filter(r => r.isLate).length,
         "ขาด/ขาดสแกน": dailyRows.filter(r => r.isAbsentAny).length,
         "ลางาน": dailyRows.filter(r => r.isOnLeave).length,
         "OT รวม (ชม.)": Number(dailyRows.reduce((s, r) => s + r.ot1_0 + r.ot1_5 + r.ot3_0, 0).toFixed(2))
-      }];
-
-      const overallSummarySheet = [{
-        "หัวข้อ": "OVERALL SUMMARY",
-        "ช่วงวันที่": `${state.overallStartDate} ถึง ${state.overallEndDate}`,
-        "ไซต์": siteTag,
-        "วันทำงานสะสม": overall.totalWorkdays,
-        "มาสายสะสม": overall.totalLate,
-        "% มาสาย": `${overall.latePct}%`,
-        "ขาดสะสม": overall.totalAbsent,
-        "% ขาด": `${overall.absentPct}%`,
-        "ลาสะสม": overall.totalLeave,
-        "% ลา": `${overall.leavePct}%`,
-        "% มาปกติ": `${overall.onTimePct}%`,
-        "OT รวมสะสม (ชม.)": Number(overall.totalOt.toFixed(2))
       }];
 
       const individualSheet = overall.individualList.map(i => ({
@@ -2404,7 +2691,6 @@
 
       if (window.XLSX) {
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(overallSummarySheet), "Overall_Summary");
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dailySummarySheet), "Daily_Summary");
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(individualSheet), "Individual_Summary");
         XLSX.writeFile(wb, `Attendance_Summary_${siteTag}_${state.overallStartDate}_to_${state.overallEndDate}.xlsx`);
@@ -2415,7 +2701,8 @@
         headers.join(","),
         ...individualSheet.map(row => headers.map(h => `"${String(row[h] ?? "").replace(/"/g, '""')}"`).join(","))
       ];
-      const blob = new Blob(["﻿" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["﻿" + csvLines.join("
+")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -2542,26 +2829,26 @@
       });
     }
 
+    // Rule 13 & 16: Save employee including startDate, endDate, evalDay, and manual/auto probationStatus
     async function saveEmployee(e) {
       e.preventDefault();
       const editId = document.getElementById("empEditId").value;
       const code = document.getElementById("empCode").value.trim();
       const name = document.getElementById("empName").value.trim().replace(/\s+/g, " ");
       const dept = document.getElementById("empDept").value.trim() || "General";
+      const startDate = document.getElementById("empStartDate").value || "2026-01-01";
+      const endDate = document.getElementById("empEndDate").value || "";
+      const evalDayVal = document.getElementById("empEvalDay").value;
+      const evalDay = evalDayVal !== "" ? Number(evalDayVal) : "";
+      const probationStatus = document.getElementById("empProbationStatus").value.trim();
       const allowed = getAllowedSite();
       const site = allowed !== "ALL" ? allowed : document.getElementById("empSite").value;
       const fileInput = document.getElementById("empPhoto");
 
       let avatarUrl = "";
-      let startDate = "2025-01-01";
-      let endDate = "";
       if (editId) {
         const prev = state.employees.find(x => x.id === editId);
-        if (prev) {
-          avatarUrl = prev.avatar || "";
-          startDate = prev.startDate || "2025-01-01";
-          endDate = prev.endDate || "";
-        }
+        if (prev) avatarUrl = prev.avatar || "";
       }
 
       if (fileInput.files && fileInput.files[0]) {
@@ -2582,9 +2869,15 @@
       }
 
       if (editId) {
-        state.employees = state.employees.map(emp => emp.id === editId ? { ...emp, code, name, dept, site, avatar: avatarUrl } : emp);
+        state.employees = state.employees.map(emp => emp.id === editId
+          ? { ...emp, code, name, dept, site, startDate, endDate, evalDay, probationStatus, avatar: avatarUrl }
+          : emp
+        );
       } else {
-        state.employees.push({ id: "emp-" + Date.now(), code, name, dept, site, startDate, endDate, avatar: avatarUrl });
+        state.employees.push({
+          id: "emp-" + Date.now(),
+          code, name, dept, site, startDate, endDate, evalDay, probationStatus, avatar: avatarUrl
+        });
       }
 
       saveLocalState();
@@ -2600,6 +2893,34 @@
       document.getElementById("empName").value = emp.name;
       document.getElementById("empDept").value = emp.dept;
       document.getElementById("empSite").value = emp.site;
+      document.getElementById("empStartDate").value = emp.startDate || "";
+      document.getElementById("empEndDate").value = emp.endDate || "";
+      document.getElementById("empEvalDay").value = emp.evalDay !== undefined && emp.evalDay !== "" ? emp.evalDay : "";
+      document.getElementById("empProbationStatus").value = emp.probationStatus || "";
+    }
+
+    // Rule 5: Delete employee record
+    async function deleteEmployee(id) {
+      const emp = empByIdLookup.get(String(id));
+      if (!emp) return;
+      if (!confirm(`ยืนยันลบข้อมูลพนักงาน ${emp.name} (${emp.code}) ออกจากระบบใช่หรือไม่ครับ?`)) return;
+
+      state.employees = state.employees.filter(e => e.id !== emp.id);
+      state.rawScans = state.rawScans.filter(s => s.empId !== emp.id);
+      state.leaves = state.leaves.filter(l => l.empId !== emp.id);
+      Object.keys(state.attendanceOverrides).forEach(k => {
+        if (k.endsWith(`_${emp.id}`)) delete state.attendanceOverrides[k];
+      });
+
+      saveLocalState();
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from("employees").delete().eq("id", emp.id);
+        } catch (err) {
+          console.warn("Supabase delete emp warning:", err);
+        }
+      }
+      renderAll();
     }
 
     function resetEmployeeForm() {
@@ -2607,30 +2928,125 @@
       document.getElementById("empCode").value = "";
       document.getElementById("empName").value = "";
       document.getElementById("empDept").value = "";
+      document.getElementById("empStartDate").value = "";
+      document.getElementById("empEndDate").value = "";
+      document.getElementById("empEvalDay").value = "";
+      document.getElementById("empProbationStatus").value = "";
       const allowed = getAllowedSite();
       document.getElementById("empSite").value = allowed !== "ALL" ? allowed : "GMT1";
       document.getElementById("empPhoto").value = "";
     }
 
-    function renderEmployees(list) {
-      const grid = document.getElementById("employeesGrid");
-      grid.innerHTML = list.map(emp => `
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            ${renderAvatar(emp, "w-14 h-14", "text-lg")}
-            <div class="min-w-0">
-              <div class="font-bold text-sm text-slate-900 truncate">${emp.name}</div>
-              <div class="text-xs text-slate-500 truncate">${emp.code} • ${emp.dept}</div>
-              <span class="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">${emp.site}</span>
-            </div>
-          </div>
-          <button onclick="editEmployee('${emp.id}')" class="text-xs px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0">แก้ไข</button>
-        </div>
-      `).join("");
+    // Rule 16: Calculate tenure/evaluation day & 119-day probation status
+    function getProbationInfo(emp, refDateStr = state.selectedDate) {
+      let computedDay = 0;
+      if (emp.evalDay !== undefined && emp.evalDay !== "" && !Number.isNaN(Number(emp.evalDay))) {
+        computedDay = Number(emp.evalDay);
+      } else if (emp.startDate) {
+        const s = new Date(emp.startDate + "T00:00:00");
+        const ref = new Date(refDateStr + "T00:00:00");
+        computedDay = Math.max(0, Math.floor((ref - s) / 86400000));
+      }
+
+      const manual = String(emp.probationStatus || "").trim();
+      let statusText = manual;
+      let passed = false;
+      if (!statusText) {
+        if (computedDay > 119) {
+          statusText = "ผ่านโปร";
+          passed = true;
+        } else if (computedDay >= 100) {
+          statusText = `ใกล้ครบ 119 วัน (เหลือ ${119 - computedDay} วัน)`;
+        } else {
+          statusText = `ประเมิน Day ${computedDay}`;
+        }
+      } else {
+        passed = statusText.includes("ผ่าน");
+      }
+
+      const nearOrPassed = passed || computedDay >= 100;
+      return { day: computedDay, statusText, passed, nearOrPassed };
     }
 
-    function openEditModal(empId) {
-      const dateStr = document.getElementById("selectedDate").value;
+    // Rule 15 & 16: Render position breakdown, 119-day probation alert, and employee cards with Edit/Delete
+    function renderEmployees(list, refDateStr = state.selectedDate) {
+      const totalBadge = document.getElementById("empTotalCountBadge");
+      if (totalBadge) totalBadge.textContent = `รวม ${list.length} คน`;
+
+      const posCounts = new Map();
+      list.forEach(emp => {
+        const pos = String(emp.dept || "General").trim() || "General";
+        posCounts.set(pos, (posCounts.get(pos) || 0) + 1);
+      });
+      const chipsEl = document.getElementById("empPositionSummaryChips");
+      if (chipsEl) {
+        const sortedPos = Array.from(posCounts.entries()).sort((a, b) => b[1] - a[1]);
+        chipsEl.innerHTML = sortedPos.map(([pos, cnt]) => `
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-800">
+            ${pos}: <span class="text-emerald-700 font-bold">${cnt} คน</span>
+          </span>
+        `).join("") || `<span class="text-xs text-slate-400">ไม่มีข้อมูล</span>`;
+      }
+
+      const probItems = list
+        .map(emp => ({ emp, p: getProbationInfo(emp, refDateStr) }))
+        .filter(x => x.p.nearOrPassed)
+        .sort((a, b) => b.p.day - a.p.day);
+
+      const probBadge = document.getElementById("probationAlertCountBadge");
+      if (probBadge) probBadge.textContent = `${probItems.length} คน`;
+
+      const probListEl = document.getElementById("probationAlertList");
+      if (probListEl) {
+        if (!probItems.length) {
+          probListEl.innerHTML = `<div class="text-slate-500">ไม่มีพนักงานที่ใกล้ครบหรือเกิน 119 วัน</div>`;
+        } else {
+          probListEl.innerHTML = probItems.map(({ emp, p }) => `
+            <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-amber-200">
+              <div class="truncate">
+                <span class="font-bold text-slate-900">${emp.name}</span>
+                <span class="text-slate-500">(${emp.code} • ${emp.dept})</span>
+              </div>
+              <span class="px-2 py-0.5 rounded font-bold text-[11px] shrink-0 ${p.passed ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">
+                Day ${p.day} • ${p.statusText}
+              </span>
+            </div>
+          `).join("");
+        }
+      }
+
+      const grid = document.getElementById("employeesGrid");
+      grid.innerHTML = list.map(emp => {
+        const p = getProbationInfo(emp, refDateStr);
+        return `
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              ${renderAvatar(emp, "w-14 h-14", "text-lg", true)}
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-slate-900 truncate">${emp.name}</div>
+                <div class="text-xs text-slate-500 truncate">${emp.code} • ${emp.dept}</div>
+                <div class="flex flex-wrap items-center gap-1 mt-1">
+                  <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">${emp.site}</span>
+                  <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${p.passed ? "bg-emerald-100 text-emerald-700" : "bg-amber-50 text-amber-700"}">
+                    Day ${p.day}: ${p.statusText}
+                  </span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-1 truncate">
+                  เริ่มงาน: ${emp.startDate || "-"}${emp.endDate ? ` | ลาออก: ${emp.endDate}` : ""}
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button onclick="editEmployee('${emp.id}')" class="text-xs px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium">แก้ไข</button>
+              <button onclick="deleteEmployee('${emp.id}')" class="text-xs px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium">ลบ</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openEditModal(empId, overrideDate = "") {
+      const dateStr = overrideDate || document.getElementById("selectedDate").value;
       const emp = empByIdLookup.get(String(empId));
       if (!emp) return;
       const row = computeRowForEmployee(emp, dateStr);
@@ -2663,9 +3079,11 @@
     }
 
     function switchTab(tabName) {
-      ["dashboard", "all-employees", "attendance", "rawscans", "leaves", "employees"].forEach(t => {
-        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tabName);
-        document.getElementById(`nav-${t}`).classList.toggle("active", t === tabName);
+      ["dashboard", "all-employees", "attendance", "rawscans", "calendar", "leaves", "employees"].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const navEl = document.getElementById(`nav-${t}`);
+        if (viewEl) viewEl.classList.toggle("hidden", t !== tabName);
+        if (navEl) navEl.classList.toggle("active", t === tabName);
       });
       renderAll();
     }
@@ -2722,8 +3140,9 @@
       renderAllEmployeesStatusView(filteredEmps, state.selectedDate, overallData);
       renderAttendanceTable(dailyRows);
       renderRawScans(state.selectedDate, filteredIds);
+      renderCalendarView(state.overallStartDate, state.overallEndDate, state.selectedDate);
       renderLeaves(filteredIds);
-      renderEmployees(filteredEmps);
+      renderEmployees(filteredEmps, state.selectedDate);
     }
 
     loadLocalState();
