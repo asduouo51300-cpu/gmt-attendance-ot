@@ -3,198 +3,196 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%2310b981%22/><text x=%2250%22 y=%2265%22 font-size=%2245%22 font-weight=%22bold%22 text-anchor=%22middle%22 fill=%22%23020617%22>AT</text></svg>" />
-  <title>Attendance & OT Management System (GMT1 & GMT2)</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%23c4b5fd%22/><text x=%2250%22 y=%2265%22 font-size=%2242%22 font-weight=%22bold%22 text-anchor=%22middle%22 fill=%22%233b0764%22>AT</text></svg>" />
+  <title>Attendance & OT Management System (GMT1 & GMT2) — Pastel Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
-    body { font-family: 'Sarabun', sans-serif; background-color: #f1f5f9; color: #0f172a; }
-    .nav-item.active { background-color: #10b981; color: #020617; font-weight: 700; }
-    .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
-    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-    #sidebar.collapsed { width: 4.5rem; }
-    #sidebar.collapsed .sidebar-label { display: none; }
-    @media print {
-      #sidebar, header, #filterBar, .no-print { display: none !important; }
-      body { background: #fff !important; }
+    :root {
+      --pastel-bg: #fdf8ff;
+      --pastel-surface: #ffffff;
+      --pastel-lavender: #ddd6fe;
+      --pastel-lavender-deep: #7c3aed;
+      --pastel-mint: #bbf7d0;
+      --pastel-mint-deep: #059669;
+      --pastel-peach: #fed7aa;
+      --pastel-peach-deep: #ea580c;
+      --pastel-rose: #fecdd3;
+      --pastel-rose-deep: #e11d48;
+      --pastel-sky: #bae6fd;
+      --pastel-sky-deep: #0284c7;
+    }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: linear-gradient(135deg, #fdf8ff 0%, #f3f7ff 50%, #f7fdf9 100%);
+      color: #334155;
+    }
+    .pastel-card {
+      background-color: rgba(255, 255, 255, 0.92);
+      border: 1px solid #ede9fe;
+      box-shadow: 0 8px 24px -12px rgba(139, 92, 246, 0.14);
+      border-radius: 1rem;
+    }
+    .pastel-sidebar {
+      background: linear-gradient(180deg, #f5f0ff 0%, #eef4ff 55%, #f2fbf6 100%);
+      border-right: 1px solid #e9d5ff;
+    }
+    .nav-item.active {
+      background: linear-gradient(90deg, #c4b5fd 0%, #bae6fd 100%);
+      color: #1e1b4b;
+      font-weight: 700;
+      box-shadow: 0 4px 12px -4px rgba(124, 58, 237, 0.25);
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #ddd6fe;
+      border-radius: 999px;
+    }
+    #sidebar.collapsed {
+      width: 4.5rem;
+    }
+    #sidebar.collapsed .sidebar-label {
+      display: none;
     }
   </style>
 </head>
-<body class="min-h-screen flex bg-slate-100 text-slate-900">
+<body class="min-h-screen flex text-slate-700">
 
-  <!-- LOGIN OVERLAY -->
-  <div id="loginOverlay" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5 border border-slate-200">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-emerald-500 text-slate-950 font-extrabold flex items-center justify-center text-lg">AT</div>
-        <div>
-          <h1 class="text-lg font-bold text-slate-900">เข้าสู่ระบบ GMT Attendance</h1>
-          <p class="text-xs text-slate-500">ระบบบริหารเวลาทำงาน คำนวณ OT และคลังแบบฟอร์ม (GMT1 & GMT2)</p>
-        </div>
-      </div>
-
-      <form onsubmit="handleLoginSubmit(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผู้ใช้งาน (User ID)</label>
-          <input type="text" id="loginUserInput" required autocomplete="username" placeholder="เช่น admin, hr, gmt1, gmt2" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน (Password)</label>
-          <input type="password" id="loginPassInput" required autocomplete="current-password" placeholder="กรอกรหัสผ่าน" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
-        </div>
-        <div id="loginErrorMsg" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
-        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm transition">
-          เข้าสู่ระบบ
-        </button>
-      </form>
-
-      <div class="pt-3 border-t border-slate-100 space-y-2">
-        <div class="text-[11px] font-semibold text-slate-500">บัญชีทดลองใช้งาน (คลิกเพื่อกรอกอัตโนมัติ):</div>
-        <div class="grid grid-cols-2 gap-1.5 text-xs">
-          <button type="button" onclick="fillDemoAccount('admin','admin123')" class="text-left px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 border border-slate-200">
-            <div class="font-bold text-slate-800">admin</div>
-            <div class="text-[10px] text-slate-500">ทุกไซต์ (GMT1 + GMT2)</div>
-          </button>
-          <button type="button" onclick="fillDemoAccount('hr','hr1234')" class="text-left px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 border border-slate-200">
-            <div class="font-bold text-slate-800">hr</div>
-            <div class="text-[10px] text-slate-500">ฝ่ายบุคคล (ทุกไซต์)</div>
-          </button>
-          <button type="button" onclick="fillDemoAccount('gmt1','gmt1123')" class="text-left px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 border border-slate-200">
-            <div class="font-bold text-slate-800">gmt1</div>
-            <div class="text-[10px] text-slate-500">ล็อกเฉพาะไซต์ GMT1</div>
-          </button>
-          <button type="button" onclick="fillDemoAccount('gmt2','gmt2123')" class="text-left px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 border border-slate-200">
-            <div class="font-bold text-slate-800">gmt2</div>
-            <div class="text-[10px] text-slate-500">ล็อกเฉพาะไซต์ GMT2</div>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- LEFT COLLAPSIBLE SIDEBAR -->
-  <aside id="sidebar" class="w-64 bg-slate-900 text-white flex flex-col justify-between transition-all duration-200 shrink-0 min-h-screen sticky top-0 z-30">
+  <!-- Pastel Collapsible Sidebar -->
+  <aside id="sidebar" class="w-64 pastel-sidebar text-slate-700 flex flex-col justify-between transition-all duration-200 shrink-0 min-h-screen sticky top-0 z-30">
     <div>
-      <div class="p-4 flex items-center justify-between border-b border-slate-800">
+      <div class="p-4 flex items-center justify-between border-b border-purple-100">
         <div class="flex items-center gap-2.5 overflow-hidden">
-          <div class="w-9 h-9 rounded-lg bg-emerald-500 text-slate-950 font-extrabold flex items-center justify-center shrink-0">AT</div>
+          <div class="w-9 h-9 rounded-xl bg-purple-200 text-purple-900 font-extrabold flex items-center justify-center shrink-0 shadow-sm">
+            AT
+          </div>
           <div class="sidebar-label truncate">
-            <div class="text-sm font-bold leading-tight">GMT Attendance</div>
-            <div class="text-[11px] text-slate-400">GMT1 & GMT2 System</div>
+            <div class="text-sm font-bold text-slate-800 leading-tight">GMT Attendance</div>
+            <div class="text-[11px] text-purple-600">GMT1 & GMT2 Pastel</div>
           </div>
         </div>
-        <button type="button" onclick="toggleSidebar()" title="ย่อ/ขยายเมนู" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800">☰</button>
+        <button type="button" onclick="toggleSidebar()" title="ย่อ/ขยายเมนู" class="text-purple-700 hover:bg-purple-100 p-1.5 rounded-xl transition">
+          ☰
+        </button>
       </div>
 
-      <!-- Locked Account & Site Info -->
-      <div class="p-3 border-b border-slate-800 space-y-2 sidebar-label">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] text-slate-400">บัญชีผู้ใช้งาน</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">🔒 Locked</span>
-        </div>
-        <div class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5">
-          <div id="loggedUserDisplay" class="text-xs font-bold text-white">-</div>
-          <div id="loggedRoleDisplay" class="text-[10px] text-slate-400">-</div>
-        </div>
-        <div id="permissionBadge" class="text-[11px] px-2 py-1 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+      <!-- Role & Site Lock -->
+      <div class="p-3 border-b border-purple-100 space-y-2 sidebar-label">
+        <label class="block text-[11px] font-medium text-slate-500">สิทธิ์ผู้ใช้งาน (Role & Site Lock)</label>
+        <select id="userRoleSelect" onchange="onRoleOrSiteChanged()" class="w-full bg-white/90 border border-purple-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-purple-400">
+          <option value="ADMIN_ALL">Admin / HR (ดูได้ทุกไซต์)</option>
+          <option value="USER_GMT1">User GMT1 (ล็อกเฉพาะ GMT1)</option>
+          <option value="USER_GMT2">User GMT2 (ล็อกเฉพาะ GMT2)</option>
+        </select>
+        <div id="permissionBadge" class="text-[11px] px-2.5 py-1.5 rounded-xl bg-emerald-100/80 text-emerald-800 border border-emerald-200 font-medium">
           สิทธิ์ปัจจุบัน: เข้าถึงได้ทุกไซต์
         </div>
-        <button type="button" onclick="logoutUser()" class="w-full text-center text-[11px] py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-slate-300 hover:text-rose-200 border border-slate-700 transition">
-          ออกจากระบบ / สลับบัญชี
-        </button>
       </div>
 
-      <!-- Navigation Tabs -->
+      <!-- Navigation -->
       <nav class="p-2.5 space-y-1 text-xs sm:text-sm">
-        <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition">
-          <span>📊</span><span class="sidebar-label truncate">Dashboard สรุป</span>
+        <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition">
+          <span>📊</span>
+          <span class="sidebar-label truncate">Dashboard สรุป</span>
         </button>
-        <button type="button" onclick="switchTab('all-employees')" id="nav-all-employees" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-left transition">
-          <span>🪪</span><span class="sidebar-label truncate">รายพนักงานทั้งหมด + สถานะ</span>
+        <button type="button" onclick="switchTab('all-employees')" id="nav-all-employees" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-white/70 text-left transition">
+          <span>🪪</span>
+          <span class="sidebar-label truncate">รายพนักงานทั้งหมด + สถานะ</span>
         </button>
-        <button type="button" onclick="switchTab('attendance')" id="nav-attendance" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-left transition">
-          <span>⏱️</span><span class="sidebar-label truncate">บันทึกเวลา & คำนวณ OT</span>
+        <button type="button" onclick="switchTab('attendance')" id="nav-attendance" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-white/70 text-left transition">
+          <span>⏱️</span>
+          <span class="sidebar-label truncate">บันทึกเวลา & คำนวณ OT</span>
         </button>
-        <button type="button" onclick="switchTab('rawscans')" id="nav-rawscans" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-left transition">
-          <span>📥</span><span class="sidebar-label truncate">เวลาดิบ & Import สแกน</span>
+        <button type="button" onclick="switchTab('rawscans')" id="nav-rawscans" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-white/70 text-left transition">
+          <span>📥</span>
+          <span class="sidebar-label truncate">เวลาดิบ & Import สแกน</span>
         </button>
-        <button type="button" onclick="switchTab('calendar')" id="nav-calendar" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-left transition">
-          <span>📅</span><span class="sidebar-label truncate">ปฏิทิน (Normal / Offday)</span>
+        <button type="button" onclick="switchTab('calendar')" id="nav-calendar" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-white/70 text-left transition">
+          <span>📅</span>
+          <span class="sidebar-label truncate">ปฏิทิน (Normal / Offday)</span>
         </button>
-        <button type="button" onclick="switchTab('leaves')" id="nav-leaves" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-left transition">
-          <span>🗓️</span><span class="sidebar-label truncate">จัดการวันลา</span>
+        <button type="button" onclick="switchTab('leaves')" id="nav-leaves" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-white/70 text-left transition">
+          <span>🗓️</span>
+          <span class="sidebar-label truncate">จัดการวันลา</span>
         </button>
-        <button type="button" onclick="switchTab('employees')" id="nav-employees" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-left transition">
-          <span>👥</span><span class="sidebar-label truncate">รายชื่อพนักงาน & Import</span>
-        </button>
-        <button type="button" onclick="switchTab('forms-drive')" id="nav-forms-drive" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 text-left transition">
-          <span>🗂️</span><span class="sidebar-label truncate">ไดร์ฟแบบฟอร์มกลาง</span>
+        <button type="button" onclick="switchTab('employees')" id="nav-employees" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-white/70 text-left transition">
+          <span>👥</span>
+          <span class="sidebar-label truncate">รายชื่อพนักงาน & Import</span>
         </button>
       </nav>
     </div>
 
-    <div class="p-3 border-t border-slate-800 text-[11px] text-slate-400 sidebar-label">
-      <div>Supabase + LocalStorage</div>
-      <div id="sidebarDbStatus" class="text-emerald-400 truncate mt-0.5">เชื่อมต่อ Supabase แล้ว</div>
+    <div class="p-3 border-t border-purple-100 text-[11px] text-slate-500 sidebar-label">
+      <div class="font-semibold text-purple-800">Supabase + LocalStorage</div>
+      <div id="sidebarDbStatus" class="text-emerald-700 truncate mt-0.5">กำลังตรวจสอบการเชื่อมต่อ...</div>
     </div>
   </aside>
 
-  <!-- MAIN COLUMN -->
+  <!-- Main Column -->
   <div class="flex-1 flex flex-col min-w-0">
 
-    <!-- Top Global Filter & Export Bar -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <!-- Top Filter & Sync Bar -->
+    <header class="bg-white/85 backdrop-blur border-b border-purple-100 sticky top-0 z-20">
       <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center bg-slate-100 rounded-lg p-1 text-xs border border-slate-200">
-            <button type="button" onclick="setSiteFilter('ALL')" id="site-btn-ALL" class="site-filter px-2.5 py-1 rounded-md bg-slate-900 text-white font-semibold">ทุกไซต์</button>
-            <button type="button" onclick="setSiteFilter('GMT1')" id="site-btn-GMT1" class="site-filter px-2.5 py-1 rounded-md text-slate-700 hover:bg-slate-200">GMT1</button>
-            <button type="button" onclick="setSiteFilter('GMT2')" id="site-btn-GMT2" class="site-filter px-2.5 py-1 rounded-md text-slate-700 hover:bg-slate-200">GMT2</button>
+          <div class="flex items-center bg-purple-50/90 rounded-xl p-1 text-xs border border-purple-100">
+            <button type="button" onclick="setSiteFilter('ALL')" id="site-btn-ALL" class="site-filter px-2.5 py-1 rounded-lg bg-purple-600 text-white font-semibold">ทุกไซต์</button>
+            <button type="button" onclick="setSiteFilter('GMT1')" id="site-btn-GMT1" class="site-filter px-2.5 py-1 rounded-lg text-slate-600 hover:bg-purple-100">GMT1</button>
+            <button type="button" onclick="setSiteFilter('GMT2')" id="site-btn-GMT2" class="site-filter px-2.5 py-1 rounded-lg text-slate-600 hover:bg-purple-100">GMT2</button>
           </div>
 
           <div class="flex items-center gap-1.5 text-xs">
             <span class="text-slate-500">รายวัน:</span>
-            <input type="date" id="selectedDate" onchange="renderAll()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+            <input type="date" id="selectedDate" onchange="renderAll()" class="border border-purple-200 bg-white rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-purple-400" />
           </div>
 
           <div class="flex items-center gap-1.5 text-xs">
             <span class="text-slate-500">ช่วง Overall:</span>
-            <input type="date" id="overallStartDate" onchange="renderAll()" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs" />
+            <input type="date" id="overallStartDate" onchange="renderAll()" class="border border-purple-200 bg-white rounded-xl px-2 py-1.5 text-xs focus:outline-none focus:border-purple-400" />
             <span class="text-slate-400">-</span>
-            <input type="date" id="overallEndDate" onchange="renderAll()" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs" />
+            <input type="date" id="overallEndDate" onchange="renderAll()" class="border border-purple-200 bg-white rounded-xl px-2 py-1.5 text-xs focus:outline-none focus:border-purple-400" />
           </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="exportSummaryFiles()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3.5 py-2 rounded-lg font-semibold shadow-sm transition">
+          <button type="button" onclick="exportSummaryFiles()" class="bg-sky-200 hover:bg-sky-300 text-sky-950 text-xs px-3.5 py-2 rounded-xl font-semibold transition">
             ⬇ Export Summary Files
           </button>
-          <button type="button" onclick="syncAllData()" id="syncBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3.5 py-2 rounded-lg font-semibold shadow-sm transition">
+          <button type="button" onclick="syncAllData()" id="syncBtn" class="bg-emerald-200 hover:bg-emerald-300 text-emerald-950 text-xs px-3.5 py-2 rounded-xl font-semibold transition">
             ↻ ซิงค์ข้อมูล
           </button>
         </div>
       </div>
 
-      <div id="accessBanner" class="px-4 py-1.5 bg-slate-50 border-t border-slate-100 text-xs flex flex-wrap items-center justify-between gap-2">
-        <span id="accessBannerText" class="text-slate-600">เชื่อมต่อฐานข้อมูล Supabase พร้อมซิงค์ข้อมูล</span>
-        <span id="activeContextLabel" class="font-semibold text-slate-800"></span>
+      <div id="accessBanner" class="px-4 py-1.5 bg-purple-50/60 border-t border-purple-100 text-xs flex flex-wrap items-center justify-between gap-2">
+        <span id="accessBannerText" class="text-slate-600">พร้อมใช้งานทันที</span>
+        <span id="activeContextLabel" class="font-semibold text-purple-800"></span>
       </div>
     </header>
 
     <!-- Main View Area -->
     <main class="p-4 space-y-6 flex-1">
 
-      <!-- Search & Department Filter Bar -->
-      <div id="filterBar" class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <!-- Search & Filter Bar -->
+      <div class="pastel-card p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
-          <input type="text" id="searchEmpInput" oninput="scheduleFilterRender()" placeholder="ค้นหารายชื่อ หรือ รหัสพนักงาน..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-full sm:w-64 focus:outline-none focus:border-emerald-500" />
-          <select id="deptFilterSelect" onchange="renderAll()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none focus:border-emerald-500">
+          <input
+            type="text"
+            id="searchEmpInput"
+            oninput="scheduleFilterRender()"
+            placeholder="ค้นหารายชื่อ หรือ รหัสพนักงาน..."
+            class="border border-purple-200 bg-white rounded-xl px-3 py-1.5 text-xs w-full sm:w-64 focus:outline-none focus:border-purple-400"
+          />
+          <select id="deptFilterSelect" onchange="renderAll()" class="border border-purple-200 bg-white rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-purple-400">
             <option value="ALL">ทุกแผนก</option>
           </select>
-          <select id="statusFilterSelect" onchange="renderAll()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none focus:border-emerald-500">
+          <select id="statusFilterSelect" onchange="renderAll()" class="border border-purple-200 bg-white rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-purple-400">
             <option value="ALL">ทุกสถานะ</option>
             <option value="ACTIVE">ปฏิบัติงาน / มาปกติ</option>
             <option value="LATE">มาสาย</option>
@@ -202,111 +200,116 @@
             <option value="ABSENT">ขาดงาน / ขาดสแกน</option>
             <option value="RESIGNED">ลาออก / พ้นสภาพ</option>
           </select>
-          <button type="button" onclick="resetEmpFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-1.5 rounded-lg font-medium">ล้างตัวกรอง</button>
+          <button type="button" onclick="resetEmpFilters()" class="bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs px-3 py-1.5 rounded-xl font-medium transition">
+            ล้างตัวกรอง
+          </button>
         </div>
         <div id="filterResultCount" class="text-xs text-slate-500"></div>
       </div>
 
       <!-- 1. DASHBOARD VIEW -->
       <section id="view-dashboard" class="space-y-6">
+
         <!-- DAILY SUMMARY -->
-        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+        <div class="pastel-card p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-100 pb-2">
             <div>
-              <h2 class="text-base font-bold text-slate-900">1. DAILY SUMMARY (สรุปรายวัน & เปอร์เซ็นต์ต่อวันทำงาน)</h2>
+              <h2 class="text-base font-bold text-slate-800">1. DAILY SUMMARY (สรุปรายวัน & เปอร์เซ็นต์ต่อวันทำงาน)</h2>
               <p class="text-xs text-slate-500">คำนวณสัดส่วน ขาด / ลา / มาสาย เทียบกับยอดวันทำงานทั้งหมดเป็นเปอร์เซ็นต์ (%)</p>
             </div>
-            <span id="dailyDateBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"></span>
+            <span id="dailyDateBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-purple-100 text-purple-800"></span>
           </div>
+
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
               <div class="text-xs text-slate-500">พนักงาน Active วันนี้</div>
-              <div id="dActiveCount" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
-              <div id="dWorkBaseText" class="text-[11px] text-slate-500 mt-0.5">วันทำงานฐาน: 0</div>
+              <div id="daily-total" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+              <div class="text-[11px] text-slate-400">วันทำงานฐาน: <span id="daily-workdays">0</span></div>
             </div>
-            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-              <div class="text-xs text-emerald-700">มาทำงานปกติ</div>
-              <div id="dPresentCount" class="text-2xl font-extrabold text-emerald-800 mt-1">0</div>
-              <div id="dPresentPct" class="text-[11px] text-emerald-700 mt-0.5">0.0%</div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <div class="text-xs text-emerald-800">มาทำงานปกติ</div>
+              <div id="daily-present" class="text-2xl font-bold text-emerald-700 mt-1">0</div>
+              <div id="daily-present-pct" class="text-[11px] font-semibold text-emerald-600">0.0%</div>
             </div>
-            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
-              <div class="text-xs text-amber-700">มาสาย (Late)</div>
-              <div id="dLateCount" class="text-2xl font-extrabold text-amber-800 mt-1">0</div>
-              <div id="dLatePct" class="text-[11px] text-amber-700 mt-0.5">0.0% ต่อวันทำงาน</div>
+            <div class="p-3.5 rounded-2xl bg-orange-50 border border-orange-200">
+              <div class="text-xs text-orange-800">มาสาย (Late)</div>
+              <div id="daily-late" class="text-2xl font-bold text-orange-700 mt-1">0</div>
+              <div id="daily-late-pct" class="text-[11px] font-semibold text-orange-600">0.0% ต่อวันทำงาน</div>
             </div>
-            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
-              <div class="text-xs text-rose-700">ขาดงาน / ขาดสแกน</div>
-              <div id="dAbsentCount" class="text-2xl font-extrabold text-rose-800 mt-1">0</div>
-              <div id="dAbsentPct" class="text-[11px] text-rose-700 mt-0.5">0.0% ต่อวันทำงาน</div>
+            <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+              <div class="text-xs text-rose-800">ขาดงาน / ขาดสแกน</div>
+              <div id="daily-absent" class="text-2xl font-bold text-rose-700 mt-1">0</div>
+              <div id="daily-absent-pct" class="text-[11px] font-semibold text-rose-600">0.0% ต่อวันทำงาน</div>
             </div>
-            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
-              <div class="text-xs text-indigo-700">ลางาน (Leave)</div>
-              <div id="dLeaveCount" class="text-2xl font-extrabold text-indigo-800 mt-1">0</div>
-              <div id="dLeavePct" class="text-[11px] text-indigo-700 mt-0.5">0.0% ต่อวันทำงาน</div>
+            <div class="p-3.5 rounded-2xl bg-purple-50 border border-purple-200">
+              <div class="text-xs text-purple-800">ลางาน (Leave)</div>
+              <div id="daily-leave" class="text-2xl font-bold text-purple-700 mt-1">0</div>
+              <div id="daily-leave-pct" class="text-[11px] font-semibold text-purple-600">0.0% ต่อวันทำงาน</div>
             </div>
-            <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
-              <div class="text-xs text-sky-700">ชั่วโมง OT รวมวันนี้</div>
-              <div id="dOtTotal" class="text-2xl font-extrabold text-sky-800 mt-1">0.0</div>
-              <div id="dOtBreakdown" class="text-[11px] text-sky-700 mt-0.5">1.0x: 0 | 1.5x: 0 | 3.0x: 0</div>
+            <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
+              <div class="text-xs text-sky-800">ชั่วโมง OT รวมวันนี้</div>
+              <div id="daily-ot" class="text-2xl font-bold text-sky-700 mt-1">0.0</div>
+              <div id="daily-ot-detail" class="text-[11px] text-sky-600 truncate">1.0x: 0 | 1.5x: 0 | 3.0x: 0</div>
             </div>
           </div>
         </div>
 
         <!-- OVERALL SUMMARY -->
-        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+        <div class="pastel-card p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-100 pb-2">
             <div>
-              <h2 class="text-base font-bold text-slate-900">2. OVERALL SUMMARY (สรุปภาพรวมสะสมตามช่วงวันที่)</h2>
+              <h2 class="text-base font-bold text-slate-800">2. OVERALL SUMMARY (สรุปภาพรวมสะสมตามช่วงวันที่)</h2>
               <p class="text-xs text-slate-500">รวมผลจากรายวันทุกวันในช่วงที่เลือก คำนวณ % ขาด / % ลา / % มาสาย ต่อจำนวนวันทำงานสะสม</p>
             </div>
-            <span id="overallRangeBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700"></span>
+            <span id="overallRangeBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-sky-100 text-sky-800"></span>
           </div>
+
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
               <div class="text-xs text-slate-500">วันทำงานสะสม (Man-Days)</div>
-              <div id="ovWorkdays" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
-              <div id="ovDaysCountText" class="text-[11px] text-slate-500 mt-0.5">จำนวนวัน: 0 วัน</div>
+              <div id="overall-workdays" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+              <div class="text-[11px] text-slate-400">จำนวนวัน: <span id="overall-days-count">0</span> วัน</div>
             </div>
-            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
-              <div class="text-xs text-amber-700">มาสายสะสม (ครั้ง)</div>
-              <div id="ovLateCount" class="text-2xl font-extrabold text-amber-800 mt-1">0</div>
-              <div id="ovLatePct" class="text-[11px] text-amber-700 mt-0.5">0.0% ต่อวันทำงาน</div>
+            <div class="p-3.5 rounded-2xl bg-orange-50 border border-orange-200">
+              <div class="text-xs text-orange-800">มาสายสะสม (ครั้ง)</div>
+              <div id="overall-late" class="text-2xl font-bold text-orange-700 mt-1">0</div>
+              <div id="overall-late-pct" class="text-[11px] font-bold text-orange-600">0.0% ต่อวันทำงาน</div>
             </div>
-            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
-              <div class="text-xs text-rose-700">ขาดงาน/ขาดสแกนสะสม</div>
-              <div id="ovAbsentCount" class="text-2xl font-extrabold text-rose-800 mt-1">0</div>
-              <div id="ovAbsentPct" class="text-[11px] text-rose-700 mt-0.5">0.0% ต่อวันทำงาน</div>
+            <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+              <div class="text-xs text-rose-800">ขาดงาน/ขาดสแกนสะสม</div>
+              <div id="overall-absent" class="text-2xl font-bold text-rose-700 mt-1">0</div>
+              <div id="overall-absent-pct" class="text-[11px] font-bold text-rose-600">0.0% ต่อวันทำงาน</div>
             </div>
-            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
-              <div class="text-xs text-indigo-700">ลางานสะสม (วัน)</div>
-              <div id="ovLeaveCount" class="text-2xl font-extrabold text-indigo-800 mt-1">0</div>
-              <div id="ovLeavePct" class="text-[11px] text-indigo-700 mt-0.5">0.0% ต่อวันทำงาน</div>
+            <div class="p-3.5 rounded-2xl bg-purple-50 border border-purple-200">
+              <div class="text-xs text-purple-800">ลางานสะสม (วัน)</div>
+              <div id="overall-leave" class="text-2xl font-bold text-purple-700 mt-1">0</div>
+              <div id="overall-leave-pct" class="text-[11px] font-bold text-purple-600">0.0% ต่อวันทำงาน</div>
             </div>
-            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-              <div class="text-xs text-emerald-700">อัตราการมาปกติสะสม</div>
-              <div id="ovPresentPct" class="text-2xl font-extrabold text-emerald-800 mt-1">0.0%</div>
-              <div class="text-[11px] text-emerald-700 mt-0.5">เทียบวันทำงานสะสม</div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <div class="text-xs text-emerald-800">อัตราการมาปกติสะสม</div>
+              <div id="overall-ontime-pct" class="text-2xl font-bold text-emerald-700 mt-1">0.0%</div>
+              <div class="text-[11px] text-emerald-600">เทียบวันทำงานสะสม</div>
             </div>
-            <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
-              <div class="text-xs text-sky-700">OT สะสมรวม (ชม.)</div>
-              <div id="ovOtTotal" class="text-2xl font-extrabold text-sky-800 mt-1">0.0</div>
-              <div id="ovOtBreakdown" class="text-[11px] text-sky-700 mt-0.5">1.0x: 0 | 1.5x: 0 | 3.0x: 0</div>
+            <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
+              <div class="text-xs text-sky-800">OT สะสมรวม (ชม.)</div>
+              <div id="overall-ot" class="text-2xl font-bold text-sky-700 mt-1">0.0</div>
+              <div id="overall-ot-detail" class="text-[11px] text-sky-600 truncate">1.0x: 0 | 1.5x: 0 | 3.0x: 0</div>
             </div>
           </div>
         </div>
 
         <!-- TOP 10 ABSENT + LEAVE -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div class="pastel-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-purple-100 flex items-center justify-between">
             <div>
-              <h3 class="text-sm font-bold text-slate-900">Top 10 พนักงาน ขาด + ลา</h3>
+              <h3 class="text-sm font-bold text-slate-800">Top 10 พนักงาน ขาด + ลา</h3>
               <p class="text-xs text-slate-500">เรียงลำดับจากยอดรวม (ขาด/ไม่สแกน + ลางาน) มากไปน้อยในช่วง Overall ตามตัวกรอง</p>
             </div>
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700">Top 10</span>
+            <span class="text-xs font-semibold px-3 py-1 rounded-full bg-rose-100 text-rose-800">Top 10</span>
           </div>
           <div class="table-scroll overflow-x-auto">
             <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 text-slate-700 border-b">
+              <thead class="bg-purple-50/70 text-slate-700 border-b border-purple-100">
                 <tr>
                   <th class="py-2.5 px-3">อันดับ</th>
                   <th class="py-2.5 px-3">รูป</th>
@@ -319,98 +322,93 @@
                   <th class="py-2.5 px-3">รวม (ขาด+ลา)</th>
                 </tr>
               </thead>
-              <tbody id="top10AbsentLeaveBody" class="divide-y divide-slate-100"></tbody>
+              <tbody id="top10AbsentLeaveBody" class="divide-y divide-purple-50"></tbody>
             </table>
           </div>
         </div>
 
-        <!-- LEAVE SUMMARY BY POSITION -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-200">
-            <h3 class="text-sm font-bold text-slate-900">ตารางสรุปภาพรวมการลารวมรายวันตามตำแหน่ง (Leave Summary by Position)</h3>
-            <p class="text-xs text-slate-500">สรุปจำนวนวันลา (รายวัน & สะสมช่วง Overall) แยกตามตำแหน่งงาน พร้อมสัดส่วน % เทียบวันทำงาน</p>
+        <!-- LEAVE BY POSITION SUMMARY TABLE -->
+        <div class="pastel-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-purple-100 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">ตารางสรุปภาพรวมการลารวมรายวันตามตำแหน่ง (Leave Summary by Position)</h3>
+              <p class="text-xs text-slate-500">สรุปจำนวนวันลา (รายวัน & สะสมช่วง Overall) แยกตามตำแหน่งงาน พร้อมสัดส่วน % เทียบวันทำงาน</p>
+            </div>
+            <span id="leavePosBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-purple-100 text-purple-800"></span>
           </div>
           <div class="table-scroll overflow-x-auto">
             <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 text-slate-700 border-b">
+              <thead class="bg-purple-50/70 text-slate-700 border-b border-purple-100">
                 <tr>
                   <th class="py-2.5 px-3">ตำแหน่ง (Position)</th>
                   <th class="py-2.5 px-3">จำนวนพนักงาน</th>
                   <th class="py-2.5 px-3">ลาวันนี้ (คน/วัน)</th>
                   <th class="py-2.5 px-3">% ลาวันนี้</th>
                   <th class="py-2.5 px-3">ลารวมสะสม (วัน)</th>
-                  <th class="py-2.5 px-3">% ลารวมสะสม</th>
+                  <th class="py-2.5 px-3">% ลารวมสะสม (ขวา)</th>
                   <th class="py-2.5 px-3">ขาดงานสะสม (วัน)</th>
                   <th class="py-2.5 px-3">มาสายสะสม (ครั้ง)</th>
                 </tr>
               </thead>
-              <tbody id="leaveByPosBody" class="divide-y divide-slate-100"></tbody>
+              <tbody id="leaveByPositionBody" class="divide-y divide-purple-50"></tbody>
             </table>
           </div>
         </div>
 
-        <!-- EXECUTIVE CHARTS SECTION (FULL-WIDTH 31 DAYS) -->
+        <!-- PASTEL EXECUTIVE CHARTS (1. Leave by Position + 2. Unified Daily/Weekly/Monthly Count & % Chart) -->
         <div class="space-y-4">
-          <div class="bg-slate-800 text-white px-4 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2">
+          <div class="bg-gradient-to-r from-purple-200 via-pink-100 to-sky-200 text-slate-800 px-4 py-3 rounded-2xl border border-purple-200 flex flex-wrap items-center justify-between gap-2 shadow-sm">
             <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-extrabold text-xs">EXECUTIVE CHARTS</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-white/90 text-purple-800 font-extrabold text-xs border border-purple-200">PASTEL CHARTS</span>
               <h3 id="execChartHeaderTitle" class="text-sm font-bold tracking-wide">COMBINED (GMT1 + GMT2)</h3>
             </div>
-            <span class="text-[11px] text-slate-300">แสดงผลตามตำแหน่ง + สรุปรายวันและอัตรา % ช่วง Overall (รองรับ 31 วัน)</span>
+            <span class="text-[11px] text-slate-600 font-medium">กราฟตามตำแหน่ง + กราฟรวมรายวัน / สัปดาห์ / เดือน พร้อมอัตรา %</span>
           </div>
 
-          <!-- Chart 1: Leave by Position -->
-          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <div>
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div class="pastel-card p-4 flex flex-col">
+              <div class="mb-2">
                 <h4 class="text-sm font-bold text-slate-800">1. กราฟการลารวมรายวันตามตำแหน่ง</h4>
-                <p class="text-[11px] text-slate-500">Leave by Position (แท่ง = วันลา · เส้น = % แกนขวา)</p>
+                <p class="text-[11px] text-slate-500">Leave by Position (แท่งพาสเทล = วันลาสะสม · เส้น = % ลาสะสมแกนขวา)</p>
               </div>
-              <span class="text-[11px] text-slate-400">ขยายเต็มความกว้าง</span>
+              <div class="h-80 w-full">
+                <canvas id="leaveByPositionChart"></canvas>
+              </div>
             </div>
-            <div class="h-80 w-full">
-              <canvas id="leaveByPositionChart"></canvas>
-            </div>
-          </div>
 
-          <!-- Chart 2: Full-Width Daily Summary + Rate % (Up to 31 Days) -->
-          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h4 class="text-sm font-bold text-slate-800">2. กราฟสรุปรายวันและอัตรา % ตามช่วงเวลา ช่วง Overall (รองรับ 31 วัน)</h4>
-                <p class="text-[11px] text-slate-500">แท่งจำนวนรายวัน (ลา · ขาด · มาสาย) คู่กับเส้นอัตราส่วน % (% ลา · % ขาด · % สาย · % มาปกติ) ตลอดช่วง Overall</p>
+            <div class="pastel-card p-4 flex flex-col">
+              <div class="mb-2">
+                <h4 class="text-sm font-bold text-slate-800">2. กราฟสรุปรายวัน / สัปดาห์ / เดือน + อัตรา % (กราฟเดียว)</h4>
+                <p class="text-[11px] text-slate-500">แกนซ้าย: จำนวน (ลา / ขาด / สาย) · แกนขวา: อัตรา % (ลา / ขาด / สาย / มาปกติ)</p>
               </div>
-              <span id="dailyChartDaysBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">0 วัน</span>
-            </div>
-            <div class="table-scroll overflow-x-auto w-full">
-              <div id="dailyOverallChartInner" class="h-80 min-w-full">
-                <canvas id="dailyOverallCombinedChart"></canvas>
+              <div class="h-80 w-full">
+                <canvas id="periodCombinedChart"></canvas>
               </div>
             </div>
           </div>
         </div>
 
         <!-- INDIVIDUAL OVERALL SUMMARY TABLE -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="pastel-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-purple-100 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-bold text-slate-900">3. ตารางสรุปรายบุคคล (Individual Overall Summary)</h3>
+              <h3 class="text-sm font-bold text-slate-800">3. ตารางสรุปรายบุคคล (Individual Overall Summary)</h3>
               <p class="text-xs text-slate-500">สรุปจำนวนวันทำงาน มาสาย ขาด ลา เปอร์เซ็นต์ (%) และชั่วโมง OT รายบุคคลในช่วง Overall</p>
             </div>
-            <button type="button" onclick="exportSummaryFiles()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded-lg font-medium">
+            <button type="button" onclick="exportSummaryFiles()" class="text-xs bg-purple-100 hover:bg-purple-200 text-purple-900 px-3 py-1.5 rounded-xl font-medium transition">
               ดาวน์โหลดสรุปนี้ (.xlsx / .csv)
             </button>
           </div>
           <div class="table-scroll overflow-x-auto">
             <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 text-slate-700 border-b">
+              <thead class="bg-purple-50/70 text-slate-700 border-b border-purple-100">
                 <tr>
                   <th class="py-2.5 px-3">รหัส</th>
                   <th class="py-2.5 px-3">ชื่อ-นามสกุล</th>
                   <th class="py-2.5 px-3">แผนก</th>
                   <th class="py-2.5 px-3">ไซต์</th>
                   <th class="py-2.5 px-3">วันทำงาน</th>
-                  <th class="py-2.5 px-3">มาสาย (ครั้ง)</th>
+                  <th class="py-2.5 px-3">มาสาย</th>
                   <th class="py-2.5 px-3">% สาย</th>
                   <th class="py-2.5 px-3">ขาด/ไม่สแกน</th>
                   <th class="py-2.5 px-3">% ขาด</th>
@@ -419,20 +417,20 @@
                   <th class="py-2.5 px-3">OT รวม (ชม.)</th>
                 </tr>
               </thead>
-              <tbody id="individualSummaryBody" class="divide-y divide-slate-100"></tbody>
+              <tbody id="individualSummaryBody" class="divide-y divide-purple-50"></tbody>
             </table>
           </div>
         </div>
 
         <!-- DAILY ALERT TABLE -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-800">รายการแจ้งเตือนรายวัน: ไม่มีเวลาทำงาน / ขาด / หาย (วัน Normal ไม่สแกน & ไม่ได้ลา) และ มาสาย</h3>
-            <span class="text-xs text-slate-500">กดแก้ไขเวลาได้ทันที</span>
+        <div class="pastel-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-purple-100">
+            <h3 class="text-sm font-bold text-slate-800">4. ตารางแจ้งเตือนขาดสแกน / มาสายรายวัน</h3>
+            <p class="text-xs text-slate-500">รายการพนักงานที่ขาดเวลาสแกนในวันทำงาน หรือมาสายในวันที่เลือก</p>
           </div>
           <div class="table-scroll overflow-x-auto">
             <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 text-slate-600 border-b">
+              <thead class="bg-rose-50/70 text-slate-700 border-b border-rose-100">
                 <tr>
                   <th class="py-2.5 px-3">พนักงาน</th>
                   <th class="py-2.5 px-3">แผนก</th>
@@ -444,7 +442,7 @@
                   <th class="py-2.5 px-3 text-right">จัดการ</th>
                 </tr>
               </thead>
-              <tbody id="alertTableBody" class="divide-y divide-slate-100"></tbody>
+              <tbody id="alertTableBody" class="divide-y divide-purple-50"></tbody>
             </table>
           </div>
         </div>
@@ -452,16 +450,18 @@
 
       <!-- 2. ALL EMPLOYEES + STATUS VIEW -->
       <section id="view-all-employees" class="hidden space-y-4">
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="pastel-card p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold text-slate-900">รายพนักงานทั้งหมด + สถานะรายวัน (วันที่ <span id="allEmpDateLabel">-</span>)</h2>
+            <h2 class="text-base font-bold text-slate-800">รายพนักงานทั้งหมด + สถานะรายวัน (วันที่ <span id="allEmpDateLabel">-</span>)</h2>
             <p class="text-xs text-slate-500">แสดงรายชื่อพนักงานทั้งหมดในระบบ แยกสถานะปฏิบัติงาน / มาสาย / ลางาน / ขาดงาน / พ้นสภาพ พร้อมเวลาเข้า-ออก</p>
           </div>
+          <div id="allEmpStatusSummary" class="flex flex-wrap gap-2 text-xs"></div>
         </div>
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+
+        <div class="pastel-card overflow-hidden">
           <div class="table-scroll overflow-x-auto">
             <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 text-slate-700 border-b">
+              <thead class="bg-purple-50/70 text-slate-700 border-b border-purple-100">
                 <tr>
                   <th class="py-2.5 px-3">รูป</th>
                   <th class="py-2.5 px-3">รหัส</th>
@@ -475,119 +475,147 @@
                   <th class="py-2.5 px-3">ขาด+ลา (Overall)</th>
                 </tr>
               </thead>
-              <tbody id="allEmployeesStatusBody" class="divide-y divide-slate-100"></tbody>
+              <tbody id="allEmployeesStatusBody" class="divide-y divide-purple-50"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- 3. ATTENDANCE & OT VIEW -->
+      <!-- 3. ATTENDANCE & OT CALCULATION VIEW -->
       <section id="view-attendance" class="hidden space-y-4">
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="pastel-card p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold text-slate-900">ตารางบันทึกเวลา & คำนวณ OT รายวัน</h2>
-            <p class="text-xs text-slate-500">กะเช้า: 07:30-16:30 | กะดึก: 19:30-04:30 | วันหยุด: 8 ชม. แรก = 1.0x, เกิน 8 ชม. = 3.0x | วันทำงานปกติเกินกะ = 1.5x</p>
+            <h2 class="text-base font-bold text-slate-800">ตารางบันทึกเวลา & คำนวณ OT รายวัน</h2>
+            <p class="text-xs text-slate-500">
+              กะเช้า: 07:30-16:30 | กะดึก: 19:30-04:30 | วันหยุด: 8 ชม. แรก = 1.0x, เกิน 8 ชม. = 3.0x | วันทำงานปกติเกินกะ = 1.5x
+            </p>
           </div>
-          <div class="flex gap-2">
-            <button type="button" onclick="autoDetectAllShifts()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs px-3 py-2 rounded-lg font-semibold">ตรวจจับกะอัตโนมัติ</button>
-            <button type="button" onclick="saveAttendanceRecords()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3.5 py-2 rounded-lg font-semibold">บันทึกข้อมูลลงระบบ</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="autoDetectAllShifts()" class="bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs px-3 py-2 rounded-xl font-medium transition">
+              ตรวจจับกะอัตโนมัติ
+            </button>
+            <button type="button" onclick="saveAttendanceRecords()" class="bg-emerald-200 hover:bg-emerald-300 text-emerald-950 text-xs px-4 py-2 rounded-xl font-semibold transition">
+              บันทึกข้อมูลลงระบบ
+            </button>
           </div>
         </div>
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+
+        <div class="pastel-card overflow-hidden">
           <div class="table-scroll overflow-x-auto">
             <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 text-slate-700 border-b">
+              <thead class="bg-purple-50/70 text-slate-700 border-b border-purple-100">
                 <tr>
-                  <th class="py-2.5 px-3">พนักงาน</th>
-                  <th class="py-2.5 px-3">ไซต์</th>
-                  <th class="py-2.5 px-3">ประเภทวัน</th>
-                  <th class="py-2.5 px-3">กะ</th>
-                  <th class="py-2.5 px-3">เวลาเข้า</th>
-                  <th class="py-2.5 px-3">เวลาออก</th>
-                  <th class="py-2.5 px-3">สาย (นาที)</th>
-                  <th class="py-2.5 px-3">OT พักเบรค</th>
-                  <th class="py-2.5 px-3">OT ก่อนเข้างาน</th>
-                  <th class="py-2.5 px-3">OT 1.0x</th>
-                  <th class="py-2.5 px-3">OT 1.5x</th>
-                  <th class="py-2.5 px-3">OT 3.0x</th>
-                  <th class="py-2.5 px-3">สถานะ</th>
+                  <th class="py-3 px-3">พนักงาน</th>
+                  <th class="py-3 px-3">ไซต์</th>
+                  <th class="py-3 px-3">ประเภทวัน</th>
+                  <th class="py-3 px-3">ติ๊กเลือกกะ</th>
+                  <th class="py-3 px-3">เวลาเข้า</th>
+                  <th class="py-3 px-3">เวลาออก</th>
+                  <th class="py-3 px-3">สาย (นาที)</th>
+                  <th class="py-3 px-3">OT พักเบรค</th>
+                  <th class="py-3 px-3">OT ก่อนเข้างาน</th>
+                  <th class="py-3 px-3">OT 1.0x</th>
+                  <th class="py-3 px-3">OT 1.5x</th>
+                  <th class="py-3 px-3">OT 3.0x</th>
+                  <th class="py-3 px-3">สถานะ</th>
                 </tr>
               </thead>
-              <tbody id="attendanceTableBody" class="divide-y divide-slate-100"></tbody>
+              <tbody id="attendanceTableBody" class="divide-y divide-purple-50"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- 4. RAW SCANS & IMPORT VIEW -->
+      <!-- 4. RAW SCANS & EXCEL IMPORT VIEW -->
       <section id="view-rawscans" class="hidden space-y-4">
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+        <div class="pastel-card p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base font-bold text-slate-900">Import Excel / CSV ไฟล์ข้อมูลเวลาดิบ</h2>
-              <p class="text-xs text-slate-500">รองรับไฟล์ .xlsx, .xls, .csv (คอลัมน์ รหัส + วัน-เวลาสแกน หรือ scan_date, employee_code, time_in, time_out)</p>
+              <h2 class="text-base font-bold text-slate-800">Import Excel / CSV ไฟล์ข้อมูลเวลาดิบ</h2>
+              <p class="text-xs text-slate-500">รองรับไฟล์ .xlsx, .xls, .csv (เช่น คอลัมน์ รหัส + วัน-เวลาสแกน หรือ scan_date, employee_code, time_in, time_out)</p>
             </div>
             <div class="flex items-center gap-2">
-              <input type="file" id="rawExcelInput" accept=".xlsx,.xls,.csv" onchange="handleRawExcelFile(event)" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5" />
-              <button type="button" onclick="confirmImportRawScans()" id="confirmRawImportBtn" disabled class="bg-emerald-600 disabled:bg-slate-300 text-white text-xs px-3.5 py-2 rounded-lg font-semibold">
+              <input type="file" id="rawExcelInput" accept=".xlsx,.xls,.csv" onchange="handleRawExcelFile(event)" class="text-xs border border-purple-200 bg-white rounded-xl px-2.5 py-1.5" />
+              <button type="button" onclick="confirmImportRawScans()" id="confirmRawImportBtn" disabled class="bg-emerald-200 disabled:bg-slate-200 text-emerald-950 disabled:text-slate-400 text-xs px-3.5 py-2 rounded-xl font-semibold transition">
                 ยืนยันนำเข้าลงระบบ (<span id="rawPreviewCount">0</span>)
               </button>
             </div>
           </div>
-          <div id="rawImportPreviewBox" class="hidden border border-slate-200 rounded-lg overflow-hidden">
-            <div class="bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">ตัวอย่างข้อมูลเวลาดิบที่อ่านได้จากไฟล์</div>
+
+          <div id="rawImportPreviewBox" class="hidden border border-purple-100 rounded-xl overflow-hidden">
+            <div class="bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-900">ตัวอย่างข้อมูลเวลาดิบที่อ่านได้จากไฟล์</div>
             <div class="table-scroll overflow-x-auto max-h-52">
               <table class="w-full text-xs text-left">
-                <thead class="bg-slate-100 text-slate-600">
-                  <tr><th class="py-2 px-3">รหัส</th><th class="py-2 px-3">พนักงาน</th><th class="py-2 px-3">ไซต์</th><th class="py-2 px-3">วันที่</th><th class="py-2 px-3">เข้า</th><th class="py-2 px-3">ออก</th></tr>
+                <thead class="bg-purple-50/50 text-slate-600">
+                  <tr>
+                    <th class="py-2 px-3">รหัส</th>
+                    <th class="py-2 px-3">พนักงาน</th>
+                    <th class="py-2 px-3">ไซต์</th>
+                    <th class="py-2 px-3">วันที่</th>
+                    <th class="py-2 px-3">เข้า</th>
+                    <th class="py-2 px-3">ออก</th>
+                  </tr>
                 </thead>
-                <tbody id="rawImportPreviewBody" class="divide-y divide-slate-100"></tbody>
+                <tbody id="rawImportPreviewBody" class="divide-y divide-purple-50"></tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <h3 class="text-sm font-bold text-slate-900 mb-3">คีย์เวลาเข้า-ออกด้วยตนเอง / จำลองดึงเครื่องสแกน</h3>
+        <div class="pastel-card p-4">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">คีย์เวลาเข้า-ออกด้วยตนเอง / จำลองดึงเครื่องแสกน</h3>
           <form onsubmit="addRawScan(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
             <div>
               <label class="block text-xs text-slate-600 mb-1">พนักงาน</label>
-              <select id="scanEmpSelect" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs"></select>
+              <select id="scanEmpId" required class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs"></select>
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">วันที่</label>
-              <input type="date" id="scanDate" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+              <input type="date" id="scanDate" required class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">เวลาสแกนเข้า</label>
-              <input type="time" id="scanTimeIn" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+              <input type="time" id="scanIn" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">เวลาสแกนออก</label>
-              <input type="time" id="scanTimeOut" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+              <input type="time" id="scanOut" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">แหล่งที่มา</label>
-              <select id="scanSource" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs">
-                <option value="scanner">เครื่องสแกน (Scanner)</option>
+              <select id="scanSource" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs">
+                <option value="scanner">เครื่องแสกน (Scanner)</option>
                 <option value="manual">คีย์เอง (Manual)</option>
               </select>
             </div>
-            <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white text-xs py-2 px-3 rounded-lg font-semibold">+ เพิ่มเวลาดิบ</button>
+            <div>
+              <button type="submit" class="w-full bg-emerald-200 hover:bg-emerald-300 text-emerald-950 text-xs py-2 px-3 rounded-xl font-semibold transition">
+                + เพิ่มเวลาดิบ
+              </button>
+            </div>
           </form>
         </div>
 
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div class="pastel-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-purple-100 flex items-center justify-between">
             <h3 class="text-sm font-bold text-slate-800">รายการเวลาดิบของวันที่เลือก</h3>
             <span id="rawScansCountLabel" class="text-xs text-slate-500">0 รายการ</span>
           </div>
           <div class="table-scroll overflow-x-auto">
             <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 text-slate-700 border-b">
-                <tr><th class="py-2.5 px-3">วันที่</th><th class="py-2.5 px-3">รหัส</th><th class="py-2.5 px-3">ชื่อ-นามสกุล</th><th class="py-2.5 px-3">ไซต์</th><th class="py-2.5 px-3">เข้า</th><th class="py-2.5 px-3">ออก</th><th class="py-2.5 px-3">แหล่งที่มา</th><th class="py-2.5 px-3 text-right">ลบ</th></tr>
+              <thead class="bg-purple-50/70 text-slate-700 border-b border-purple-100">
+                <tr>
+                  <th class="py-2.5 px-3">วันที่</th>
+                  <th class="py-2.5 px-3">รหัส</th>
+                  <th class="py-2.5 px-3">ชื่อ-นามสกุล</th>
+                  <th class="py-2.5 px-3">ไซต์</th>
+                  <th class="py-2.5 px-3">เข้า</th>
+                  <th class="py-2.5 px-3">ออก</th>
+                  <th class="py-2.5 px-3">แหล่งที่มา</th>
+                  <th class="py-2.5 px-3 text-right">ลบ</th>
+                </tr>
               </thead>
-              <tbody id="rawScansTableBody" class="divide-y divide-slate-100"></tbody>
+              <tbody id="rawScansTableBody" class="divide-y divide-purple-50"></tbody>
             </table>
           </div>
         </div>
@@ -595,16 +623,25 @@
 
       <!-- 5. CALENDAR VIEW -->
       <section id="view-calendar" class="hidden space-y-4">
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">ปฏิทินกำหนดวันทำงานปกติ (Normal) / วันหยุด (Offday)</h2>
-              <p class="text-xs text-slate-500">คลิกวันที่เพื่อสลับสถานะ Normal / Offday (วันอาทิตย์ตั้งค่าเริ่มต้นเป็น Offday)</p>
-            </div>
-            <div id="calendarMonthLabel" class="text-sm font-bold text-slate-800"></div>
+        <div class="pastel-card p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">ปฏิทินกำหนดวันทำงานปกติ (Normal) / วันหยุด (Offday)</h2>
+            <p class="text-xs text-slate-500">คลิกวันที่เพื่อสลับสถานะ Normal / Offday (วันอาทิตย์ตั้งค่าเริ่มต้นเป็น Offday และวันหยุดคิด OT 1.0x / 3.0x)</p>
           </div>
-          <div class="grid grid-cols-7 gap-2 text-center text-xs font-bold text-slate-500 mb-2">
-            <div class="text-rose-600">อา.</div><div>จ.</div><div>อ.</div><div>พ.</div><div>พฤ.</div><div>ศ.</div><div>ส.</div>
+          <div class="flex items-center gap-2">
+            <input type="month" id="calendarMonthInput" onchange="renderCalendarView()" class="border border-purple-200 bg-white rounded-xl px-2.5 py-1.5 text-xs" />
+          </div>
+        </div>
+
+        <div class="pastel-card p-4">
+          <div class="grid grid-cols-7 gap-2 text-center text-xs font-bold text-slate-600 mb-2">
+            <div class="text-rose-600">อา.</div>
+            <div>จ.</div>
+            <div>อ.</div>
+            <div>พ.</div>
+            <div>พฤ.</div>
+            <div>ศ.</div>
+            <div class="text-sky-600">ส.</div>
           </div>
           <div id="calendarGrid" class="grid grid-cols-7 gap-2"></div>
         </div>
@@ -612,16 +649,16 @@
 
       <!-- 6. LEAVES VIEW -->
       <section id="view-leaves" class="hidden space-y-4">
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <h2 class="text-base font-bold text-slate-900 mb-3">บันทึกข้อมูลการลางาน</h2>
+        <div class="pastel-card p-4">
+          <h2 class="text-base font-bold text-slate-800 mb-3">บันทึกข้อมูลการลางาน</h2>
           <form onsubmit="addLeaveRecord(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
             <div>
               <label class="block text-xs text-slate-600 mb-1">พนักงาน</label>
-              <select id="leaveEmpSelect" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs"></select>
+              <select id="leaveEmpId" required class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs"></select>
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">ประเภทการลา</label>
-              <select id="leaveTypeSelect" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs">
+              <select id="leaveType" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs">
                 <option value="ลาป่วย">ลาป่วย</option>
                 <option value="ลากิจ">ลากิจ</option>
                 <option value="ลาพักร้อน">ลาพักร้อน</option>
@@ -630,31 +667,44 @@
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">วันที่เริ่มลา</label>
-              <input type="date" id="leaveStart" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+              <input type="date" id="leaveStart" required class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">วันที่สิ้นสุดลา</label>
-              <input type="date" id="leaveEnd" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+              <input type="date" id="leaveEnd" required class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">หมายเหตุ</label>
-              <input type="text" id="leaveNote" placeholder="ระบุเหตุผล" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+              <input type="text" id="leaveNote" placeholder="เหตุผลการลา..." class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
             </div>
-            <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs py-2 px-3 rounded-lg font-semibold">+ บันทึกวันลา</button>
+            <div>
+              <button type="submit" class="w-full bg-purple-200 hover:bg-purple-300 text-purple-950 text-xs py-2 px-3 rounded-xl font-semibold transition">
+                + บันทึกวันลา
+              </button>
+            </div>
           </form>
         </div>
 
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div class="pastel-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-purple-100 flex items-center justify-between">
             <h3 class="text-sm font-bold text-slate-800">รายการลางานทั้งหมด</h3>
             <span id="leavesCountLabel" class="text-xs text-slate-500">0 รายการ</span>
           </div>
           <div class="table-scroll overflow-x-auto">
             <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 text-slate-700 border-b">
-                <tr><th class="py-2.5 px-3">รหัส</th><th class="py-2.5 px-3">ชื่อ-นามสกุล</th><th class="py-2.5 px-3">ไซต์</th><th class="py-2.5 px-3">ประเภทการลา</th><th class="py-2.5 px-3">เริ่มวันที่</th><th class="py-2.5 px-3">ถึงวันที่</th><th class="py-2.5 px-3">หมายเหตุ</th><th class="py-2.5 px-3 text-right">ลบ</th></tr>
+              <thead class="bg-purple-50/70 text-slate-700 border-b border-purple-100">
+                <tr>
+                  <th class="py-2.5 px-3">รหัส</th>
+                  <th class="py-2.5 px-3">ชื่อ-นามสกุล</th>
+                  <th class="py-2.5 px-3">ไซต์</th>
+                  <th class="py-2.5 px-3">ประเภท</th>
+                  <th class="py-2.5 px-3">ตั้งแต่วันที่</th>
+                  <th class="py-2.5 px-3">ถึงวันที่</th>
+                  <th class="py-2.5 px-3">หมายเหตุ</th>
+                  <th class="py-2.5 px-3 text-right">ลบ</th>
+                </tr>
               </thead>
-              <tbody id="leavesTableBody" class="divide-y divide-slate-100"></tbody>
+              <tbody id="leavesTableBody" class="divide-y divide-purple-50"></tbody>
             </table>
           </div>
         </div>
@@ -662,152 +712,102 @@
 
       <!-- 7. EMPLOYEES & EXCEL IMPORT VIEW -->
       <section id="view-employees" class="hidden space-y-4">
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+        <div class="pastel-card p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base font-bold text-slate-900">Import Excel / CSV อัปเดตรายชื่อพนักงาน</h2>
+              <h2 class="text-base font-bold text-slate-800">Import Excel / CSV อัปเดตรายชื่อพนักงาน</h2>
               <p class="text-xs text-slate-500">รองรับคอลัมน์: Section (GMT1/GMT2), รหัส*, ชื่อ, Position (แผนก/ตำแหน่ง), วันเริ่มงาน, วันลาออก</p>
             </div>
             <div class="flex items-center gap-2">
-              <input type="file" id="empExcelInput" accept=".xlsx,.xls,.csv" onchange="handleEmpExcelFile(event)" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5" />
-              <button type="button" onclick="confirmImportEmployees()" id="confirmEmpImportBtn" disabled class="bg-emerald-600 disabled:bg-slate-300 text-white text-xs px-3.5 py-2 rounded-lg font-semibold">
+              <input type="file" id="empExcelInput" accept=".xlsx,.xls,.csv" onchange="handleEmpExcelFile(event)" class="text-xs border border-purple-200 bg-white rounded-xl px-2.5 py-1.5" />
+              <button type="button" onclick="confirmImportEmployees()" id="confirmEmpImportBtn" disabled class="bg-emerald-200 disabled:bg-slate-200 text-emerald-950 disabled:text-slate-400 text-xs px-3.5 py-2 rounded-xl font-semibold transition">
                 ยืนยันอัปเดตรายชื่อ (<span id="empPreviewCount">0</span>)
               </button>
             </div>
           </div>
-          <div id="empImportPreviewBox" class="hidden border border-slate-200 rounded-lg overflow-hidden">
-            <div class="bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">ตัวอย่างรายชื่อพนักงานที่พร้อมอัปเดต</div>
+
+          <div id="empImportPreviewBox" class="hidden border border-purple-100 rounded-xl overflow-hidden">
+            <div class="bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-900">ตัวอย่างรายชื่อพนักงานที่พร้อมอัปเดต</div>
             <div class="table-scroll overflow-x-auto max-h-52">
               <table class="w-full text-xs text-left">
-                <thead class="bg-slate-100 text-slate-600">
-                  <tr><th class="py-2 px-3">ไซต์</th><th class="py-2 px-3">รหัส</th><th class="py-2 px-3">ชื่อ-นามสกุล</th><th class="py-2 px-3">แผนก/ตำแหน่ง</th><th class="py-2 px-3">วันเริ่มงาน</th><th class="py-2 px-3">วันลาออก</th></tr>
+                <thead class="bg-purple-50/50 text-slate-600">
+                  <tr>
+                    <th class="py-2 px-3">ไซต์</th>
+                    <th class="py-2 px-3">รหัส</th>
+                    <th class="py-2 px-3">ชื่อ-นามสกุล</th>
+                    <th class="py-2 px-3">แผนก/ตำแหน่ง</th>
+                    <th class="py-2 px-3">วันเริ่มงาน</th>
+                    <th class="py-2 px-3">วันลาออก</th>
+                  </tr>
                 </thead>
-                <tbody id="empImportPreviewBody" class="divide-y divide-slate-100"></tbody>
+                <tbody id="empImportPreviewBody" class="divide-y divide-purple-50"></tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <h3 class="text-sm font-bold text-slate-900 mb-3">เพิ่ม / แก้ไขข้อมูลพนักงาน</h3>
+        <div class="pastel-card p-4">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">เพิ่ม / แก้ไขข้อมูลพนักงาน</h3>
           <form onsubmit="saveEmployeeForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 items-end">
             <input type="hidden" id="editEmpInternalId" />
             <div>
               <label class="block text-xs text-slate-600 mb-1">รหัสพนักงาน *</label>
-              <input type="text" id="empCodeInput" required placeholder="เช่น 4260403" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+              <input type="text" id="empCodeInput" required placeholder="เช่น 4260403" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">ชื่อ-นามสกุล *</label>
-              <input type="text" id="empNameInput" required placeholder="ชื่อพนักงาน" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+              <input type="text" id="empNameInput" required placeholder="ชื่อพนักงาน" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">ไซต์ *</label>
-              <select id="empSiteInput" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs">
+              <select id="empSiteInput" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs">
                 <option value="GMT1">GMT1</option>
                 <option value="GMT2">GMT2</option>
               </select>
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">แผนก / ตำแหน่ง</label>
-              <input type="text" id="empDeptInput" placeholder="เช่น SUB-FOLKLIFT" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+              <input type="text" id="empDeptInput" placeholder="เช่น SUB-FOLKLIFT" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">วันเริ่มงาน</label>
-              <input type="date" id="empStartDateInput" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+              <input type="date" id="empStartDateInput" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">วันลาออก</label>
-              <input type="date" id="empResignDateInput" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
+              <input type="date" id="empResignDateInput" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
             </div>
             <div class="flex gap-1.5">
-              <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs py-2 px-3 rounded-lg font-semibold">บันทึก</button>
-              <button type="button" onclick="resetEmpForm()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs py-2 px-2.5 rounded-lg">ล้าง</button>
+              <button type="submit" class="flex-1 bg-emerald-200 hover:bg-emerald-300 text-emerald-950 text-xs py-2 px-3 rounded-xl font-semibold transition">
+                บันทึก
+              </button>
+              <button type="button" onclick="resetEmpForm()" class="bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs py-2 px-2.5 rounded-xl transition">
+                ล้าง
+              </button>
             </div>
           </form>
         </div>
 
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div class="pastel-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-purple-100 flex items-center justify-between">
             <h3 class="text-sm font-bold text-slate-800">ฐานข้อมูลพนักงานทั้งหมด</h3>
             <span id="empMasterCountLabel" class="text-xs text-slate-500">0 คน</span>
           </div>
           <div class="table-scroll overflow-x-auto">
             <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 text-slate-700 border-b">
-                <tr><th class="py-2.5 px-3">รูป</th><th class="py-2.5 px-3">รหัส</th><th class="py-2.5 px-3">ชื่อ-นามสกุล</th><th class="py-2.5 px-3">ไซต์</th><th class="py-2.5 px-3">แผนก/ตำแหน่ง</th><th class="py-2.5 px-3">วันเริ่มงาน</th><th class="py-2.5 px-3">วันลาออก</th><th class="py-2.5 px-3 text-right">จัดการ</th></tr>
-              </thead>
-              <tbody id="employeesMasterBody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- 8. SHARED FORM REPOSITORY (ไดร์ฟแบบฟอร์มกลาง) -->
-      <section id="view-forms-drive" class="hidden space-y-4">
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">🗂️ ไดร์ฟแบบฟอร์มกลาง (Shared Form Repository)</h2>
-              <p class="text-xs text-slate-500">อัปโหลดแบบฟอร์มต้นฉบับ (.pdf, .xlsx, .xls, .csv, .doc, .docx, รูปภาพ) เพื่อให้พนักงานเปิดดู โหลด หรือสั่งปริ้นได้ทันที</p>
-            </div>
-            <div class="flex flex-wrap gap-1.5 text-xs">
-              <button type="button" onclick="setFormFolderFilter('ALL')" id="ff-btn-ALL" class="ff-btn px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold">📁 ทุกโฟลเดอร์</button>
-              <button type="button" onclick="setFormFolderFilter('COMMON')" id="ff-btn-COMMON" class="ff-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700">📂 โฟลเดอร์กลาง</button>
-              <button type="button" onclick="setFormFolderFilter('GMT1')" id="ff-btn-GMT1" class="ff-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700">📂 GMT1</button>
-              <button type="button" onclick="setFormFolderFilter('GMT2')" id="ff-btn-GMT2" class="ff-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700">📂 GMT2</button>
-            </div>
-          </div>
-
-          <form onsubmit="uploadSharedForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end pt-2 border-t border-slate-100">
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">ชื่อแบบฟอร์ม *</label>
-              <input type="text" id="formTitleInput" required placeholder="เช่น ใบคำร้องขอทำ OT" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">หมวดหมู่</label>
-              <input type="text" id="formCategoryInput" placeholder="เช่น OT / ใบลา / HR" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">โฟลเดอร์จัดเก็บ</label>
-              <select id="formFolderInput" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs">
-                <option value="COMMON">โฟลเดอร์กลาง (ทุกไซต์)</option>
-                <option value="GMT1">โฟลเดอร์ GMT1</option>
-                <option value="GMT2">โฟลเดอร์ GMT2</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">คำอธิบายเพิ่มเติม</label>
-              <input type="text" id="formDescInput" placeholder="รายละเอียดการใช้งาน" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">เลือกไฟล์แบบฟอร์ม *</label>
-              <input type="file" id="formFileInput" required accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs" />
-            </div>
-            <button type="submit" id="uploadFormBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs py-2 px-3 rounded-lg font-semibold">
-              ⬆ อัปโหลดขึ้นไดร์ฟกลาง
-            </button>
-          </form>
-        </div>
-
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-800">รายการไฟล์แบบฟอร์มในไดร์ฟกลาง</h3>
-            <span id="sharedFormsCountLabel" class="text-xs text-slate-500">0 ไฟล์</span>
-          </div>
-          <div class="table-scroll overflow-x-auto">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 text-slate-700 border-b">
+              <thead class="bg-purple-50/70 text-slate-700 border-b border-purple-100">
                 <tr>
-                  <th class="py-2.5 px-3">โฟลเดอร์</th>
-                  <th class="py-2.5 px-3">ชื่อแบบฟอร์ม</th>
-                  <th class="py-2.5 px-3">หมวดหมู่</th>
-                  <th class="py-2.5 px-3">ชื่อไฟล์ต้นฉบับ</th>
-                  <th class="py-2.5 px-3">คำอธิบาย</th>
-                  <th class="py-2.5 px-3">วันที่อัปโหลด</th>
-                  <th class="py-2.5 px-3 text-right">เปิดดู / โหลด / ปริ้น / ลบ</th>
+                  <th class="py-2.5 px-3">รูป</th>
+                  <th class="py-2.5 px-3">รหัส</th>
+                  <th class="py-2.5 px-3">ชื่อ-นามสกุล</th>
+                  <th class="py-2.5 px-3">ไซต์</th>
+                  <th class="py-2.5 px-3">แผนก/ตำแหน่ง</th>
+                  <th class="py-2.5 px-3">วันเริ่มงาน</th>
+                  <th class="py-2.5 px-3">วันลาออก</th>
+                  <th class="py-2.5 px-3 text-right">จัดการ</th>
                 </tr>
               </thead>
-              <tbody id="sharedFormsTableBody" class="divide-y divide-slate-100"></tbody>
+              <tbody id="employeesMasterBody" class="divide-y divide-purple-50"></tbody>
             </table>
           </div>
         </div>
@@ -816,22 +816,8 @@
     </main>
   </div>
 
-  <!-- Form Preview Modal -->
-  <div id="formPreviewModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
-      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-        <h3 id="previewModalTitle" class="text-sm font-bold text-slate-900">ตัวอย่างแบบฟอร์ม</h3>
-        <div class="flex items-center gap-2">
-          <button type="button" id="previewModalPrintBtn" class="bg-slate-800 hover:bg-slate-700 text-white text-xs px-3 py-1.5 rounded-lg font-semibold">🖨️ ปริ้น</button>
-          <button type="button" onclick="closeFormPreview()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-1.5 rounded-lg">ปิด</button>
-        </div>
-      </div>
-      <div id="previewModalBody" class="p-4 overflow-auto flex-1 bg-slate-50"></div>
-    </div>
-  </div>
-
-  <!-- Toast Notification -->
-  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-lg border border-slate-700"></div>
+  <!-- Pastel Toast Notification -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden bg-purple-950/90 text-purple-50 text-xs px-4 py-3 rounded-2xl shadow-lg border border-purple-700"></div>
 
   <script>
     // =========================================================================
@@ -839,6 +825,7 @@
     // =========================================================================
     const SUPABASE_URL = "https://vmmybczjjiuvdgoavxzk.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_1shOWsf9fqAQP8rM4q5rFA_yf4Ct1Ww";
+
     let supabaseClient = null;
     try {
       if (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.endsWith(".placeholder")) {
@@ -848,30 +835,59 @@
       console.warn("Supabase init skipped:", e);
     }
 
-    const SYSTEM_ACCOUNTS = [
-      { user: "admin", pass: "admin123", role: "ADMIN_ALL", label: "Admin (ผู้ดูแลระบบ)", siteLabel: "เข้าถึงได้ทุกไซต์ (GMT1 + GMT2)" },
-      { user: "hr", pass: "hr1234", role: "ADMIN_ALL", label: "HR (ฝ่ายทรัพยากรบุคคล)", siteLabel: "เข้าถึงได้ทุกไซต์ (GMT1 + GMT2)" },
-      { user: "gmt1", pass: "gmt1123", role: "USER_GMT1", label: "User GMT1", siteLabel: "ล็อกเฉพาะไซต์ GMT1" },
-      { user: "gmt2", pass: "gmt2123", role: "USER_GMT2", label: "User GMT2", siteLabel: "ล็อกเฉพาะไซต์ GMT2" }
-    ];
-
     const STORAGE_KEYS = {
       employees: "gmt_att_employees_v3",
       rawScans: "gmt_att_rawscans_v3",
       overrides: "gmt_att_overrides_v3",
       leaves: "gmt_att_leaves_v3",
       offdays: "gmt_att_offdays_v3",
-      sharedForms: "gmt_att_shared_forms_v3",
-      sessionUser: "gmt_att_session_user_v3"
+      role: "gmt_att_role_v3"
     };
 
     function todayISO() {
       const now = new Date();
-      return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().slice(0, 10);
     }
-    function firstDayOfMonthISO(dateStr) { return (dateStr || todayISO()).slice(0, 7) + "-01"; }
-    function loadJSON(key, fallback) { try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; } catch { return fallback; } }
-    function saveJSON(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { console.warn(e); } }
+
+    function firstDayOfMonthISO(dateStr) {
+      return (dateStr || todayISO()).slice(0, 7) + "-01";
+    }
+
+    function getWeekStartISO(dateStr) {
+      const d = new Date(dateStr + "T00:00:00");
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      const offset = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - offset).toISOString().slice(0, 10);
+    }
+
+    function getMonthBoundsISO(dateStr) {
+      const d = new Date(dateStr + "T00:00:00");
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      const mm = String(m + 1).padStart(2, "0");
+      const lastDay = String(new Date(y, m + 1, 0).getDate()).padStart(2, "0");
+      return { start: `${y}-${mm}-01`, end: `${y}-${mm}-${lastDay}` };
+    }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {
+        console.warn("LocalStorage write error:", e);
+      }
+    }
 
     const defaultEmployees = [
       { id: "emp-1", code: "4260403", name: "นายขจรศักดิ์ บากอง", site: "GMT2", dept: "SUB-FOLKLIFT", startDate: "2026-04-20", resignDate: "", avatar: "" },
@@ -881,16 +897,14 @@
     ];
 
     const appState = {
-      currentUser: loadJSON(STORAGE_KEYS.sessionUser, null),
       activeTab: "dashboard",
+      userRole: loadJSON(STORAGE_KEYS.role, "ADMIN_ALL"),
       selectedSite: "ALL",
-      formFolderFilter: "ALL",
       employees: loadJSON(STORAGE_KEYS.employees, defaultEmployees),
       rawScans: loadJSON(STORAGE_KEYS.rawScans, []),
       overrides: loadJSON(STORAGE_KEYS.overrides, {}),
       leaves: loadJSON(STORAGE_KEYS.leaves, []),
       offdays: loadJSON(STORAGE_KEYS.offdays, {}),
-      sharedForms: loadJSON(STORAGE_KEYS.sharedForms, []),
       pendingRawImport: [],
       pendingEmpImport: [],
       charts: {}
@@ -902,90 +916,72 @@
       box.textContent = msg;
       box.classList.remove("hidden");
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 3500);
+      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 3600);
     }
 
     function escHtml(str) {
-      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function toNullDate(val) {
-      const s = String(val || "").trim();
-      return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
-    }
-
-    function employeeToSupabaseRow(emp) {
-      return {
-        employee_code: String(emp.code || "").trim(),
-        full_name: String(emp.name || "").trim(),
-        site: emp.site === "GMT1" ? "GMT1" : "GMT2",
-        department: String(emp.dept || "").trim(),
-        position: String(emp.dept || "").trim(),
-        start_date: toNullDate(emp.startDate),
-        resign_date: toNullDate(emp.resignDate),
-        avatar_url: String(emp.avatar || "").trim()
-      };
-    }
-
-    async function upsertEmployeesToSupabase(empList) {
-      if (!supabaseClient || !empList.length) return { ok: false, skipped: true };
-      const rows = empList.map(employeeToSupabaseRow).filter(r => r.employee_code && r.full_name);
-      const { error } = await supabaseClient.from("employees").upsert(rows, { onConflict: "employee_code" });
-      if (error) { console.error("Supabase upsert employees error:", error); return { ok: false, error }; }
-      return { ok: true };
-    }
-
-    // =========================================================================
-    // 2. LOGIN & ROLE LOCK
-    // =========================================================================
-    function fillDemoAccount(u, p) {
-      document.getElementById("loginUserInput").value = u;
-      document.getElementById("loginPassInput").value = p;
-    }
-
-    function handleLoginSubmit(e) {
-      e.preventDefault();
-      const u = document.getElementById("loginUserInput").value.trim().toLowerCase();
-      const p = document.getElementById("loginPassInput").value.trim();
-      const errEl = document.getElementById("loginErrorMsg");
-      const acc = SYSTEM_ACCOUNTS.find(a => a.user.toLowerCase() === u && a.pass === p);
-      if (!acc) {
-        errEl.textContent = "รหัสผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง";
-        errEl.classList.remove("hidden");
-        return;
+    function updateConnectionStatusUI() {
+      const sbStatus = document.getElementById("sidebarDbStatus");
+      const bannerText = document.getElementById("accessBannerText");
+      if (supabaseClient) {
+        if (sbStatus) sbStatus.textContent = "เชื่อมต่อ Supabase พร้อมซิงค์";
+        if (bannerText) bannerText.textContent = "เชื่อมต่อ Supabase แล้ว — กด '↻ ซิงค์ข้อมูล' เพื่อรับ/ส่งข้อมูลระหว่างเครื่องและฐานข้อมูล";
+      } else {
+        if (sbStatus) sbStatus.textContent = "โหมด LocalStorage (ยังไม่ได้ใส่ Anon Key)";
+        if (bannerText) bannerText.textContent = "ขณะนี้กำลังบันทึกและอ่านข้อมูลจาก LocalStorage บนเบราว์เซอร์ (ใส่ SUPABASE_ANON_KEY ใน index.html เพื่อเชื่อม Supabase)";
       }
-      errEl.classList.add("hidden");
-      appState.currentUser = { user: acc.user, role: acc.role, label: acc.label, siteLabel: acc.siteLabel };
-      saveJSON(STORAGE_KEYS.sessionUser, appState.currentUser);
-      applySessionUI();
-      renderAll();
-      showToast("ยินดีต้อนรับ " + acc.label);
     }
 
-    function logoutUser() {
-      appState.currentUser = null;
-      localStorage.removeItem(STORAGE_KEYS.sessionUser);
-      document.getElementById("loginPassInput").value = "";
-      document.getElementById("loginOverlay").classList.remove("hidden");
+    // =========================================================================
+    // 2. NAVIGATION, SIDEBAR & ROLE LOCK
+    // =========================================================================
+    function toggleSidebar() {
+      const sb = document.getElementById("sidebar");
+      if (sb) sb.classList.toggle("collapsed");
+    }
+
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+      const views = ["dashboard", "all-employees", "attendance", "rawscans", "calendar", "leaves", "employees"];
+      views.forEach(v => {
+        const el = document.getElementById("view-" + v);
+        const nav = document.getElementById("nav-" + v);
+        if (el) el.classList.toggle("hidden", v !== tabName);
+        if (nav) {
+          if (v === tabName) {
+            nav.classList.add("active");
+            nav.classList.remove("text-slate-600");
+          } else {
+            nav.classList.remove("active");
+            nav.classList.add("text-slate-600");
+          }
+        }
+      });
+      renderAll();
     }
 
     function getAllowedSiteForRole() {
-      const role = appState.currentUser?.role || "ADMIN_ALL";
-      if (role === "USER_GMT1") return "GMT1";
-      if (role === "USER_GMT2") return "GMT2";
+      if (appState.userRole === "USER_GMT1") return "GMT1";
+      if (appState.userRole === "USER_GMT2") return "GMT2";
       return null;
     }
 
-    function applySessionUI() {
-      const overlay = document.getElementById("loginOverlay");
-      if (!appState.currentUser) {
-        overlay.classList.remove("hidden");
-        return;
-      }
-      overlay.classList.add("hidden");
-      document.getElementById("loggedUserDisplay").textContent = appState.currentUser.label;
-      document.getElementById("loggedRoleDisplay").textContent = `ID: ${appState.currentUser.user}`;
+    function onRoleOrSiteChanged() {
+      const sel = document.getElementById("userRoleSelect");
+      appState.userRole = sel ? sel.value : "ADMIN_ALL";
+      saveJSON(STORAGE_KEYS.role, appState.userRole);
+      applyRolePermissions();
+      renderAll();
+    }
 
+    function applyRolePermissions() {
       const lockedSite = getAllowedSiteForRole();
       const badge = document.getElementById("permissionBadge");
       const btnAll = document.getElementById("site-btn-ALL");
@@ -994,36 +990,17 @@
 
       if (lockedSite) {
         appState.selectedSite = lockedSite;
-        badge.textContent = "สิทธิ์ปัจจุบัน: ล็อกเฉพาะไซต์ " + lockedSite;
-        btnAll.disabled = true;
-        btn1.disabled = lockedSite !== "GMT1";
-        btn2.disabled = lockedSite !== "GMT2";
+        if (badge) badge.textContent = "สิทธิ์ปัจจุบัน: ล็อกเฉพาะไซต์ " + lockedSite;
+        if (btnAll) btnAll.disabled = true;
+        if (btn1) btn1.disabled = lockedSite !== "GMT1";
+        if (btn2) btn2.disabled = lockedSite !== "GMT2";
       } else {
-        badge.textContent = "สิทธิ์ปัจจุบัน: เข้าถึงได้ทุกไซต์";
-        btnAll.disabled = false;
-        btn1.disabled = false;
-        btn2.disabled = false;
+        if (badge) badge.textContent = "สิทธิ์ปัจจุบัน: เข้าถึงได้ทุกไซต์";
+        if (btnAll) btnAll.disabled = false;
+        if (btn1) btn1.disabled = false;
+        if (btn2) btn2.disabled = false;
       }
       updateSiteFilterButtons();
-    }
-
-    function toggleSidebar() { document.getElementById("sidebar")?.classList.toggle("collapsed"); }
-
-    function switchTab(tabName) {
-      appState.activeTab = tabName;
-      const views = ["dashboard", "all-employees", "attendance", "rawscans", "calendar", "leaves", "employees", "forms-drive"];
-      views.forEach(v => {
-        const el = document.getElementById("view-" + v);
-        const nav = document.getElementById("nav-" + v);
-        if (el) el.classList.toggle("hidden", v !== tabName);
-        if (nav) {
-          nav.classList.toggle("active", v === tabName);
-          nav.classList.toggle("text-slate-300", v !== tabName);
-        }
-      });
-      const fb = document.getElementById("filterBar");
-      if (fb) fb.classList.toggle("hidden", tabName === "forms-drive");
-      renderAll();
     }
 
     function setSiteFilter(site) {
@@ -1041,49 +1018,61 @@
       ["ALL", "GMT1", "GMT2"].forEach(s => {
         const btn = document.getElementById("site-btn-" + s);
         if (!btn) return;
-        btn.className = appState.selectedSite === s
-          ? "site-filter px-2.5 py-1 rounded-md bg-slate-900 text-white font-semibold"
-          : "site-filter px-2.5 py-1 rounded-md text-slate-700 hover:bg-slate-200 disabled:opacity-40";
+        const active = appState.selectedSite === s;
+        btn.className = active
+          ? "site-filter px-2.5 py-1 rounded-lg bg-purple-600 text-white font-semibold"
+          : "site-filter px-2.5 py-1 rounded-lg text-slate-600 hover:bg-purple-100 disabled:opacity-40";
       });
     }
 
     // =========================================================================
-    // 3. DATE, SHIFT & OT CALCULATION HELPERS
+    // 3. DATE, SHIFT & OT CALCULATION
     // =========================================================================
-    function getSelectedDate() { return document.getElementById("selectedDate")?.value || todayISO(); }
+    function getSelectedDate() {
+      return document.getElementById("selectedDate")?.value || todayISO();
+    }
+
     function getOverallRange() {
       const d = getSelectedDate();
       const s = document.getElementById("overallStartDate")?.value || firstDayOfMonthISO(d);
       const e = document.getElementById("overallEndDate")?.value || d;
       return s <= e ? { start: s, end: e } : { start: e, end: s };
     }
+
     function getDateRangeArray(startStr, endStr) {
       const out = [];
       let cur = new Date(startStr + "T00:00:00");
       const end = new Date(endStr + "T00:00:00");
       let guard = 0;
       while (cur <= end && guard < 370) {
-        out.push(new Date(cur.getTime() - cur.getTimezoneOffset() * 60000).toISOString().slice(0, 10));
+        const offset = cur.getTimezoneOffset() * 60000;
+        out.push(new Date(cur.getTime() - offset).toISOString().slice(0, 10));
         cur.setDate(cur.getDate() + 1);
         guard++;
       }
       return out;
     }
+
     function getDayTypeForDate(dateStr) {
       if (appState.offdays[dateStr] === "offday") return "offday";
       if (appState.offdays[dateStr] === "workday") return "workday";
-      return new Date(dateStr + "T00:00:00").getDay() === 0 ? "offday" : "workday";
+      const dt = new Date(dateStr + "T00:00:00");
+      return dt.getDay() === 0 ? "offday" : "workday";
     }
+
     function isEmployeeActiveOnDate(emp, dateStr) {
       if (emp.startDate && dateStr < emp.startDate) return false;
       if (emp.resignDate && dateStr > emp.resignDate) return false;
       return true;
     }
+
     function timeToMinutes(t) {
       if (!t || !t.includes(":")) return null;
       const [h, m] = t.split(":").map(Number);
-      return (Number.isNaN(h) || Number.isNaN(m)) ? null : h * 60 + m;
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
     }
+
     function detectShiftFromTimeIn(timeIn) {
       const mins = timeToMinutes(timeIn);
       if (mins === null) return "day";
@@ -1091,7 +1080,8 @@
     }
 
     function computeRowForEmployee(emp, dateStr) {
-      const ov = appState.overrides[`${dateStr}_${emp.code}`] || {};
+      const ovKey = `${dateStr}_${emp.code}`;
+      const ov = appState.overrides[ovKey] || {};
       const scan = appState.rawScans.find(s => s.code === emp.code && s.date === dateStr) || {};
       const leave = appState.leaves.find(lv => lv.code === emp.code && lv.startDate <= dateStr && lv.endDate >= dateStr);
 
@@ -1106,22 +1096,31 @@
       const inMin = timeToMinutes(timeIn);
       if (inMin !== null) {
         if (shift === "day") {
-          if (inMin > 450) lateMinutes = inMin - 450;
+          const schedStart = 7 * 60 + 30;
+          if (inMin > schedStart) lateMinutes = inMin - schedStart;
         } else {
-          const normIn = inMin < 720 ? inMin + 1440 : inMin;
-          if (normIn > 1170) lateMinutes = normIn - 1170;
+          const normIn = inMin < 12 * 60 ? inMin + 24 * 60 : inMin;
+          const schedStart = 19 * 60 + 30;
+          if (normIn > schedStart) lateMinutes = normIn - schedStart;
         }
       }
 
-      let ot1_0 = 0, ot1_5 = 0, ot3_0 = 0;
+      let ot1_0 = 0;
+      let ot1_5 = 0;
+      let ot3_0 = 0;
       const outMin = timeToMinutes(timeOut);
       if (inMin !== null && outMin !== null) {
         let durMin = outMin - inMin;
-        if (durMin <= 0) durMin += 1440;
+        if (durMin <= 0) durMin += 24 * 60;
         const netHours = Math.max(0, durMin / 60 - 1) + breakOt + preShiftOt;
-        if (dayType === "offday") { ot1_0 = Math.min(8, netHours); ot3_0 = Math.max(0, netHours - 8); }
-        else { ot1_5 = Math.max(0, netHours - 8); }
+        if (dayType === "offday") {
+          ot1_0 = Math.min(8, netHours);
+          ot3_0 = Math.max(0, netHours - 8);
+        } else {
+          ot1_5 = Math.max(0, netHours - 8);
+        }
       }
+
       ot1_0 = Number(ot1_0.toFixed(2));
       ot1_5 = Number(ot1_5.toFixed(2));
       ot3_0 = Number(ot3_0.toFixed(2));
@@ -1133,24 +1132,60 @@
       const isPresent = !isOnLeave && hasPunch;
       const isAbsentAny = isActive && dayType === "workday" && !isOnLeave && !hasPunch;
 
-      let statusLabel = "มาปกติ", statusCode = "ACTIVE";
-      if (!isActive) { statusLabel = emp.resignDate && dateStr > emp.resignDate ? "พ้นสภาพ" : "ยังไม่เริ่มงาน"; statusCode = "RESIGNED"; }
-      else if (isOnLeave) { statusLabel = leave.leaveType || "ลางาน"; statusCode = "LEAVE"; }
-      else if (isAbsentAny) { statusLabel = "ขาดงาน/ไม่สแกน"; statusCode = "ABSENT"; }
-      else if (dayType === "offday" && !hasPunch) { statusLabel = "วันหยุด (Offday)"; statusCode = "OFFDAY"; }
-      else if (isLate) { statusLabel = `มาสาย (${lateMinutes} น.)`; statusCode = "LATE"; }
+      let statusLabel = "มาปกติ";
+      let statusCode = "ACTIVE";
+      if (!isActive) {
+        statusLabel = emp.resignDate && dateStr > emp.resignDate ? "พ้นสภาพ" : "ยังไม่เริ่มงาน";
+        statusCode = "RESIGNED";
+      } else if (isOnLeave) {
+        statusLabel = leave.leaveType || "ลางาน";
+        statusCode = "LEAVE";
+      } else if (isAbsentAny) {
+        statusLabel = "ขาดงาน/ไม่สแกน";
+        statusCode = "ABSENT";
+      } else if (dayType === "offday" && !hasPunch) {
+        statusLabel = "วันหยุด (Offday)";
+        statusCode = "OFFDAY";
+      } else if (isLate) {
+        statusLabel = `มาสาย (${lateMinutes} น.)`;
+        statusCode = "LATE";
+      }
 
-      return { emp, dateStr, dayType, shift, timeIn, timeOut, breakOt, preShiftOt, lateMinutes, ot1_0, ot1_5, ot3_0, isActive, isOnLeave, isLate, isPresent, isAbsentAny, statusLabel, statusCode };
+      return {
+        emp,
+        dateStr,
+        dayType,
+        shift,
+        timeIn,
+        timeOut,
+        breakOt,
+        preShiftOt,
+        lateMinutes,
+        ot1_0,
+        ot1_5,
+        ot3_0,
+        isActive,
+        isOnLeave,
+        isLate,
+        isPresent,
+        isAbsentAny,
+        statusLabel,
+        statusCode
+      };
     }
 
     function getFilteredEmployees() {
       const search = (document.getElementById("searchEmpInput")?.value || "").trim().toLowerCase();
       const dept = document.getElementById("deptFilterSelect")?.value || "ALL";
       const site = appState.selectedSite;
+
       return appState.employees.filter(emp => {
         if (site !== "ALL" && emp.site !== site) return false;
         if (dept !== "ALL" && (emp.dept || "-") !== dept) return false;
-        if (search && !`${emp.code} ${emp.name} ${emp.dept || ""}`.toLowerCase().includes(search)) return false;
+        if (search) {
+          const hay = `${emp.code} ${emp.name} ${emp.dept || ""}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
         return true;
       });
     }
@@ -1165,45 +1200,121 @@
     }
 
     function resetEmpFilters() {
-      document.getElementById("searchEmpInput").value = "";
-      document.getElementById("deptFilterSelect").value = "ALL";
-      document.getElementById("statusFilterSelect").value = "ALL";
+      const s = document.getElementById("searchEmpInput");
+      const d = document.getElementById("deptFilterSelect");
+      const st = document.getElementById("statusFilterSelect");
+      if (s) s.value = "";
+      if (d) d.value = "ALL";
+      if (st) st.value = "ALL";
       renderAll();
     }
 
     let _filterTimer = null;
-    function scheduleFilterRender() { clearTimeout(_filterTimer); _filterTimer = setTimeout(renderAll, 150); }
-    function pct(part, total) { return total ? Number(((part / total) * 100).toFixed(1)) : 0; }
+    function scheduleFilterRender() {
+      clearTimeout(_filterTimer);
+      _filterTimer = setTimeout(renderAll, 150);
+    }
 
     // =========================================================================
-    // 4. OVERALL & DASHBOARD + 31-DAY FULL-WIDTH CHARTS
+    // 4. OVERALL, PERIOD SUMMARY & PASTEL CHARTS
     // =========================================================================
     function computeOverallData(startStr, endStr, emps) {
       const dates = getDateRangeArray(startStr, endStr);
-      let totalWorkdays = 0, totalLate = 0, totalAbsent = 0, totalLeave = 0, totalPresent = 0;
-      let totalOt1_0 = 0, totalOt1_5 = 0, totalOt3_0 = 0;
+      let totalWorkdays = 0;
+      let totalLate = 0;
+      let totalAbsent = 0;
+      let totalLeave = 0;
+      let totalPresent = 0;
+      let totalOt1_0 = 0;
+      let totalOt1_5 = 0;
+      let totalOt3_0 = 0;
+
       const dailyTrend = [];
       const individualMap = new Map();
-      emps.forEach(e => individualMap.set(e.code, { id: e.id, code: e.code, name: e.name, dept: e.dept || "-", site: e.site, avatar: e.avatar || "", workdays: 0, late: 0, absent: 0, leave: 0, ot: 0 }));
+      emps.forEach(e => {
+        individualMap.set(e.code, {
+          id: e.id,
+          code: e.code,
+          name: e.name,
+          dept: e.dept || "-",
+          site: e.site,
+          avatar: e.avatar || "",
+          workdays: 0,
+          late: 0,
+          absent: 0,
+          leave: 0,
+          ot: 0
+        });
+      });
 
       dates.forEach(d => {
-        let dayLate = 0, dayAbsent = 0, dayLeave = 0, dayWork = 0, dayPresent = 0;
+        let dayLate = 0;
+        let dayAbsent = 0;
+        let dayLeave = 0;
+        let dayWork = 0;
+        let dayPresent = 0;
+
         emps.forEach(emp => {
           if (!isEmployeeActiveOnDate(emp, d)) return;
           const r = computeRowForEmployee(emp, d);
           const ind = individualMap.get(emp.code);
-          if (r.dayType === "workday") { totalWorkdays++; dayWork++; if (ind) ind.workdays++; }
-          if (r.isLate) { totalLate++; dayLate++; if (ind) ind.late++; }
-          if (r.isAbsentAny) { totalAbsent++; dayAbsent++; if (ind) ind.absent++; }
-          if (r.isOnLeave) { totalLeave++; dayLeave++; if (ind) ind.leave++; }
-          if (r.isPresent) { totalPresent++; dayPresent++; }
-          totalOt1_0 += r.ot1_0; totalOt1_5 += r.ot1_5; totalOt3_0 += r.ot3_0;
+
+          if (r.dayType === "workday") {
+            totalWorkdays += 1;
+            dayWork += 1;
+            if (ind) ind.workdays += 1;
+          }
+          if (r.isLate) {
+            totalLate += 1;
+            dayLate += 1;
+            if (ind) ind.late += 1;
+          }
+          if (r.isAbsentAny) {
+            totalAbsent += 1;
+            dayAbsent += 1;
+            if (ind) ind.absent += 1;
+          }
+          if (r.isOnLeave) {
+            totalLeave += 1;
+            dayLeave += 1;
+            if (ind) ind.leave += 1;
+          }
+          if (r.isPresent) {
+            totalPresent += 1;
+            dayPresent += 1;
+          }
+
+          totalOt1_0 += r.ot1_0;
+          totalOt1_5 += r.ot1_5;
+          totalOt3_0 += r.ot3_0;
           if (ind) ind.ot += r.ot1_0 + r.ot1_5 + r.ot3_0;
         });
+
         dailyTrend.push({ date: d, workdays: dayWork, present: dayPresent, late: dayLate, absent: dayAbsent, leave: dayLeave });
       });
-      individualMap.forEach(ind => ind.ot = Number(ind.ot.toFixed(2)));
-      return { datesCount: dates.length, totalWorkdays, totalLate, totalAbsent, totalLeave, totalPresent, totalOt1_0: Number(totalOt1_0.toFixed(2)), totalOt1_5: Number(totalOt1_5.toFixed(2)), totalOt3_0: Number(totalOt3_0.toFixed(2)), dailyTrend, individuals: Array.from(individualMap.values()) };
+
+      individualMap.forEach(ind => {
+        ind.ot = Number(ind.ot.toFixed(2));
+      });
+
+      return {
+        datesCount: dates.length,
+        totalWorkdays,
+        totalLate,
+        totalAbsent,
+        totalLeave,
+        totalPresent,
+        totalOt1_0: Number(totalOt1_0.toFixed(2)),
+        totalOt1_5: Number(totalOt1_5.toFixed(2)),
+        totalOt3_0: Number(totalOt3_0.toFixed(2)),
+        dailyTrend,
+        individuals: Array.from(individualMap.values())
+      };
+    }
+
+    function pct(part, total) {
+      if (!total) return 0;
+      return Number(((part / total) * 100).toFixed(1));
     }
 
     function renderDashboard() {
@@ -1212,8 +1323,13 @@
       const statusFilter = document.getElementById("statusFilterSelect")?.value || "ALL";
       const baseEmps = getFilteredEmployees();
 
-      const dailyRowsAll = baseEmps.filter(e => isEmployeeActiveOnDate(e, dateStr)).map(e => computeRowForEmployee(e, dateStr));
-      const dailyRows = statusFilter === "ALL" ? dailyRowsAll : dailyRowsAll.filter(r => r.statusCode === statusFilter);
+      const dailyRowsAll = baseEmps
+        .filter(e => isEmployeeActiveOnDate(e, dateStr))
+        .map(e => computeRowForEmployee(e, dateStr));
+
+      const dailyRows = statusFilter === "ALL"
+        ? dailyRowsAll
+        : dailyRowsAll.filter(r => r.statusCode === statusFilter);
 
       const dWorkdays = dailyRows.filter(r => r.dayType === "workday").length;
       const dPresent = dailyRows.filter(r => r.isPresent && !r.isLate).length;
@@ -1224,130 +1340,153 @@
       const dOt15 = dailyRows.reduce((s, r) => s + r.ot1_5, 0);
       const dOt30 = dailyRows.reduce((s, r) => s + r.ot3_0, 0);
 
-      document.getElementById("dailyDateBadge").textContent = `วันที่ ${dateStr} (${getDayTypeForDate(dateStr).toUpperCase()})`;
-      document.getElementById("dActiveCount").textContent = dailyRows.length;
-      document.getElementById("dWorkBaseText").textContent = `วันทำงานฐาน: ${dWorkdays}`;
-      document.getElementById("dPresentCount").textContent = dPresent;
-      document.getElementById("dPresentPct").textContent = `${pct(dPresent, dWorkdays)}%`;
-      document.getElementById("dLateCount").textContent = dLate;
-      document.getElementById("dLatePct").textContent = `${pct(dLate, dWorkdays)}% ต่อวันทำงาน`;
-      document.getElementById("dAbsentCount").textContent = dAbsent;
-      document.getElementById("dAbsentPct").textContent = `${pct(dAbsent, dWorkdays)}% ต่อวันทำงาน`;
-      document.getElementById("dLeaveCount").textContent = dLeave;
-      document.getElementById("dLeavePct").textContent = `${pct(dLeave, dWorkdays)}% ต่อวันทำงาน`;
-      document.getElementById("dOtTotal").textContent = (dOt10 + dOt15 + dOt30).toFixed(1);
-      document.getElementById("dOtBreakdown").textContent = `1.0x: ${dOt10.toFixed(1)} | 1.5x: ${dOt15.toFixed(1)} | 3.0x: ${dOt30.toFixed(1)}`;
+      document.getElementById("dailyDateBadge").textContent = `วันที่ ${dateStr}`;
+      document.getElementById("daily-total").textContent = dailyRows.length;
+      document.getElementById("daily-workdays").textContent = dWorkdays;
+      document.getElementById("daily-present").textContent = dPresent;
+      document.getElementById("daily-present-pct").textContent = `${pct(dPresent, dWorkdays)}%`;
+      document.getElementById("daily-late").textContent = dLate;
+      document.getElementById("daily-late-pct").textContent = `${pct(dLate, dWorkdays)}% ต่อวันทำงาน`;
+      document.getElementById("daily-absent").textContent = dAbsent;
+      document.getElementById("daily-absent-pct").textContent = `${pct(dAbsent, dWorkdays)}% ต่อวันทำงาน`;
+      document.getElementById("daily-leave").textContent = dLeave;
+      document.getElementById("daily-leave-pct").textContent = `${pct(dLeave, dWorkdays)}% ต่อวันทำงาน`;
+      document.getElementById("daily-ot").textContent = (dOt10 + dOt15 + dOt30).toFixed(1);
+      document.getElementById("daily-ot-detail").textContent = `1.0x: ${dOt10.toFixed(1)} | 1.5x: ${dOt15.toFixed(1)} | 3.0x: ${dOt30.toFixed(1)}`;
 
       const overall = computeOverallData(range.start, range.end, baseEmps);
-      document.getElementById("overallRangeBadge").textContent = `${range.start} ถึง ${range.end} (${overall.datesCount} วัน)`;
-      document.getElementById("ovWorkdays").textContent = overall.totalWorkdays;
-      document.getElementById("ovDaysCountText").textContent = `จำนวนวัน: ${overall.datesCount} วัน`;
-      document.getElementById("ovLateCount").textContent = overall.totalLate;
-      document.getElementById("ovLatePct").textContent = `${pct(overall.totalLate, overall.totalWorkdays)}% ต่อวันทำงาน`;
-      document.getElementById("ovAbsentCount").textContent = overall.totalAbsent;
-      document.getElementById("ovAbsentPct").textContent = `${pct(overall.totalAbsent, overall.totalWorkdays)}% ต่อวันทำงาน`;
-      document.getElementById("ovLeaveCount").textContent = overall.totalLeave;
-      document.getElementById("ovLeavePct").textContent = `${pct(overall.totalLeave, overall.totalWorkdays)}% ต่อวันทำงาน`;
-      const ovNormalCount = Math.max(0, overall.totalPresent - overall.totalLate);
-      document.getElementById("ovPresentPct").textContent = `${pct(ovNormalCount, overall.totalWorkdays)}%`;
-      document.getElementById("ovOtTotal").textContent = (overall.totalOt1_0 + overall.totalOt1_5 + overall.totalOt3_0).toFixed(1);
-      document.getElementById("ovOtBreakdown").textContent = `1.0x: ${overall.totalOt1_0} | 1.5x: ${overall.totalOt1_5} | 3.0x: ${overall.totalOt3_0}`;
+      const ovTotalOt = overall.totalOt1_0 + overall.totalOt1_5 + overall.totalOt3_0;
+      const ovOnTime = Math.max(0, overall.totalPresent - overall.totalLate);
 
-      // Top 10
+      document.getElementById("overallRangeBadge").textContent = `${range.start} ถึง ${range.end}`;
+      document.getElementById("overall-workdays").textContent = overall.totalWorkdays;
+      document.getElementById("overall-days-count").textContent = overall.datesCount;
+      document.getElementById("overall-late").textContent = overall.totalLate;
+      document.getElementById("overall-late-pct").textContent = `${pct(overall.totalLate, overall.totalWorkdays)}% ต่อวันทำงาน`;
+      document.getElementById("overall-absent").textContent = overall.totalAbsent;
+      document.getElementById("overall-absent-pct").textContent = `${pct(overall.totalAbsent, overall.totalWorkdays)}% ต่อวันทำงาน`;
+      document.getElementById("overall-leave").textContent = overall.totalLeave;
+      document.getElementById("overall-leave-pct").textContent = `${pct(overall.totalLeave, overall.totalWorkdays)}% ต่อวันทำงาน`;
+      document.getElementById("overall-ontime-pct").textContent = `${pct(ovOnTime, overall.totalWorkdays)}%`;
+      document.getElementById("overall-ot").textContent = ovTotalOt.toFixed(1);
+      document.getElementById("overall-ot-detail").textContent = `1.0x: ${overall.totalOt1_0.toFixed(1)} | 1.5x: ${overall.totalOt1_5.toFixed(1)} | 3.0x: ${overall.totalOt3_0.toFixed(1)}`;
+
       const top10 = [...overall.individuals]
-        .map(ind => ({ ...ind, totalAbsLeave: ind.absent + ind.leave }))
-        .filter(ind => ind.totalAbsLeave > 0)
-        .sort((a, b) => b.totalAbsLeave - a.totalAbsLeave || b.absent - a.absent)
+        .filter(x => (x.absent + x.leave) > 0)
+        .sort((a, b) => (b.absent + b.leave) - (a.absent + a.leave))
         .slice(0, 10);
 
       document.getElementById("top10AbsentLeaveBody").innerHTML = top10.length
-        ? top10.map((ind, i) => `
-            <tr class="hover:bg-slate-50">
-              <td class="py-2 px-3 font-bold">${i + 1}</td>
-              <td class="py-2 px-3"><div class="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center font-bold text-[10px]">${escHtml(ind.name.slice(0, 2))}</div></td>
-              <td class="py-2 px-3 font-mono">${escHtml(ind.code)}</td>
-              <td class="py-2 px-3 font-medium">${escHtml(ind.name)}</td>
-              <td class="py-2 px-3">${escHtml(ind.dept)}</td>
-              <td class="py-2 px-3">${escHtml(ind.site)}</td>
-              <td class="py-2 px-3 text-rose-700 font-semibold">${ind.absent}</td>
-              <td class="py-2 px-3 text-indigo-700 font-semibold">${ind.leave}</td>
-              <td class="py-2 px-3 font-extrabold text-slate-900">${ind.totalAbsLeave}</td>
-            </tr>`).join("")
-        : `<tr><td colspan="9" class="py-4 text-center text-slate-400">ไม่มีข้อมูลขาดหรือลางานในช่วงวันที่เลือก</td></tr>`;
+        ? top10.map((x, idx) => `
+          <tr class="hover:bg-purple-50/40">
+            <td class="py-2 px-3 font-bold text-purple-800">#${idx + 1}</td>
+            <td class="py-2 px-3"><div class="w-7 h-7 rounded-full bg-purple-100 text-purple-800 flex items-center justify-center font-bold text-[10px]">${escHtml(x.name.slice(0, 2))}</div></td>
+            <td class="py-2 px-3 font-mono">${escHtml(x.code)}</td>
+            <td class="py-2 px-3 font-medium">${escHtml(x.name)}</td>
+            <td class="py-2 px-3">${escHtml(x.dept)}</td>
+            <td class="py-2 px-3">${escHtml(x.site)}</td>
+            <td class="py-2 px-3 text-rose-700 font-semibold">${x.absent}</td>
+            <td class="py-2 px-3 text-purple-700 font-semibold">${x.leave}</td>
+            <td class="py-2 px-3 font-bold text-slate-800">${x.absent + x.leave}</td>
+          </tr>
+        `).join("")
+        : `<tr><td colspan="9" class="py-4 text-center text-slate-400">ไม่มีข้อมูลขาดหรือลาในช่วงวันที่เลือก</td></tr>`;
 
-      // Leave by Position
       const posMap = new Map();
-      baseEmps.forEach(emp => {
-        const pos = emp.dept || "-";
-        if (!posMap.has(pos)) posMap.set(pos, { pos, headcount: 0, dayLeave: 0, dayWork: 0, ovLeave: 0, ovWork: 0, ovAbsent: 0, ovLate: 0 });
-        const p = posMap.get(pos);
-        p.headcount++;
-        if (isEmployeeActiveOnDate(emp, dateStr)) {
-          const r = computeRowForEmployee(emp, dateStr);
-          if (r.dayType === "workday") p.dayWork++;
-          if (r.isOnLeave) p.dayLeave++;
+      baseEmps.forEach(e => {
+        const p = e.dept || "ไม่ระบุตำแหน่ง";
+        if (!posMap.has(p)) {
+          posMap.set(p, { pos: p, empCount: 0, dailyLeave: 0, dailyWork: 0, ovLeave: 0, ovAbsent: 0, ovLate: 0, ovWork: 0 });
         }
+        posMap.get(p).empCount += 1;
+      });
+      dailyRowsAll.forEach(r => {
+        const p = r.emp.dept || "ไม่ระบุตำแหน่ง";
+        const item = posMap.get(p);
+        if (!item) return;
+        if (r.dayType === "workday") item.dailyWork += 1;
+        if (r.isOnLeave) item.dailyLeave += 1;
       });
       overall.individuals.forEach(ind => {
-        const p = posMap.get(ind.dept || "-");
-        if (p) { p.ovLeave += ind.leave; p.ovWork += ind.workdays; p.ovAbsent += ind.absent; p.ovLate += ind.late; }
+        const p = ind.dept || "ไม่ระบุตำแหน่ง";
+        const item = posMap.get(p);
+        if (!item) return;
+        item.ovWork += ind.workdays;
+        item.ovLeave += ind.leave;
+        item.ovAbsent += ind.absent;
+        item.ovLate += ind.late;
       });
+
       const posList = Array.from(posMap.values());
-
-      document.getElementById("leaveByPosBody").innerHTML = posList.map(p => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-2 px-3 font-semibold">${escHtml(p.pos)}</td>
-          <td class="py-2 px-3">${p.headcount}</td>
-          <td class="py-2 px-3">${p.dayLeave}</td>
-          <td class="py-2 px-3">${pct(p.dayLeave, p.dayWork)}%</td>
-          <td class="py-2 px-3 font-semibold text-indigo-700">${p.ovLeave}</td>
-          <td class="py-2 px-3">${pct(p.ovLeave, p.ovWork)}%</td>
+      document.getElementById("leavePosBadge").textContent = `${posList.length} ตำแหน่ง`;
+      document.getElementById("leaveByPositionBody").innerHTML = posList.map(p => `
+        <tr class="hover:bg-purple-50/40">
+          <td class="py-2 px-3 font-semibold text-slate-800">${escHtml(p.pos)}</td>
+          <td class="py-2 px-3">${p.empCount}</td>
+          <td class="py-2 px-3 text-purple-700 font-semibold">${p.dailyLeave}</td>
+          <td class="py-2 px-3">${pct(p.dailyLeave, p.dailyWork)}%</td>
+          <td class="py-2 px-3 text-purple-700 font-semibold">${p.ovLeave}</td>
+          <td class="py-2 px-3 font-semibold text-orange-600">${pct(p.ovLeave, p.ovWork)}%</td>
           <td class="py-2 px-3 text-rose-700">${p.ovAbsent}</td>
-          <td class="py-2 px-3 text-amber-700">${p.ovLate}</td>
-        </tr>`).join("");
+          <td class="py-2 px-3 text-orange-700">${p.ovLate}</td>
+        </tr>
+      `).join("");
 
-      renderExecutiveCharts(posList, overall);
+      renderExecutiveCharts(posList, dateStr, baseEmps);
 
       document.getElementById("individualSummaryBody").innerHTML = overall.individuals.map(ind => `
-        <tr class="hover:bg-slate-50">
+        <tr class="hover:bg-purple-50/40">
           <td class="py-2 px-3 font-mono">${escHtml(ind.code)}</td>
           <td class="py-2 px-3 font-medium">${escHtml(ind.name)}</td>
           <td class="py-2 px-3">${escHtml(ind.dept)}</td>
           <td class="py-2 px-3">${escHtml(ind.site)}</td>
           <td class="py-2 px-3">${ind.workdays}</td>
-          <td class="py-2 px-3">${ind.late}</td>
+          <td class="py-2 px-3 text-orange-700">${ind.late}</td>
           <td class="py-2 px-3">${pct(ind.late, ind.workdays)}%</td>
-          <td class="py-2 px-3">${ind.absent}</td>
+          <td class="py-2 px-3 text-rose-700">${ind.absent}</td>
           <td class="py-2 px-3">${pct(ind.absent, ind.workdays)}%</td>
-          <td class="py-2 px-3">${ind.leave}</td>
+          <td class="py-2 px-3 text-purple-700">${ind.leave}</td>
           <td class="py-2 px-3">${pct(ind.leave, ind.workdays)}%</td>
-          <td class="py-2 px-3 font-semibold text-sky-700">${ind.ot}</td>
-        </tr>`).join("");
+          <td class="py-2 px-3 font-semibold text-sky-700">${ind.ot.toFixed(2)}</td>
+        </tr>
+      `).join("");
 
       const alerts = dailyRowsAll.filter(r => r.isAbsentAny || r.isLate);
       document.getElementById("alertTableBody").innerHTML = alerts.length
         ? alerts.map(r => `
-            <tr class="hover:bg-slate-50">
-              <td class="py-2 px-3 font-medium">${escHtml(r.emp.code)} - ${escHtml(r.emp.name)}</td>
-              <td class="py-2 px-3">${escHtml(r.emp.dept || "-")}</td>
-              <td class="py-2 px-3">${escHtml(r.emp.site)}</td>
-              <td class="py-2 px-3">${r.shift === "night" ? "ดึก" : "เช้า"}</td>
-              <td class="py-2 px-3">${escHtml(r.timeIn || "-")}</td>
-              <td class="py-2 px-3">${escHtml(r.timeOut || "-")}</td>
-              <td class="py-2 px-3 font-semibold ${r.isAbsentAny ? "text-rose-700" : "text-amber-700"}">${escHtml(r.statusLabel)}</td>
-              <td class="py-2 px-3 text-right"><button type="button" onclick="switchTab('attendance')" class="text-blue-600 hover:underline">แก้ไขเวลา</button></td>
-            </tr>`).join("")
+          <tr class="hover:bg-rose-50/30">
+            <td class="py-2 px-3 font-medium">${escHtml(r.emp.code)} - ${escHtml(r.emp.name)}</td>
+            <td class="py-2 px-3">${escHtml(r.emp.dept || "-")}</td>
+            <td class="py-2 px-3">${escHtml(r.emp.site)}</td>
+            <td class="py-2 px-3">${r.shift === "night" ? "กะดึก" : "กะเช้า"}</td>
+            <td class="py-2 px-3">${escHtml(r.timeIn || "-")}</td>
+            <td class="py-2 px-3">${escHtml(r.timeOut || "-")}</td>
+            <td class="py-2 px-3 font-semibold ${r.isAbsentAny ? "text-rose-700" : "text-orange-700"}">${escHtml(r.statusLabel)}</td>
+            <td class="py-2 px-3 text-right">
+              <button type="button" onclick="switchTab('attendance')" class="text-xs text-purple-700 hover:underline font-medium">แก้ไขเวลา</button>
+            </td>
+          </tr>
+        `).join("")
         : `<tr><td colspan="8" class="py-4 text-center text-slate-400">ไม่มีรายการแจ้งเตือนขาดสแกนหรือมาสายในวันนี้</td></tr>`;
     }
 
-    function renderExecutiveCharts(posList, overall) {
+    function renderExecutiveCharts(posList, dateStr, baseEmps) {
       const dashVisible = !document.getElementById("view-dashboard")?.classList.contains("hidden");
       if (!window.Chart || !dashVisible) return;
 
-      document.getElementById("execChartHeaderTitle").textContent = appState.selectedSite === "ALL" ? "COMBINED (GMT1 + GMT2)" : `SITE: ${appState.selectedSite}`;
+      const titleEl = document.getElementById("execChartHeaderTitle");
+      if (titleEl) {
+        titleEl.textContent = appState.selectedSite === "ALL"
+          ? "COMBINED (GMT1 + GMT2)"
+          : `SITE: ${appState.selectedSite}`;
+      }
+
       Object.values(appState.charts).forEach(ch => ch && ch.destroy());
       appState.charts = {};
 
+      const pastelPalette = ["#c4b5fd", "#bae6fd", "#bbf7d0", "#fed7aa", "#fecdd3", "#fde68a", "#a5f3fc"];
+
+      // Chart 1: Leave by Position (Pastel Bars + % Line)
       const c1 = document.getElementById("leaveByPositionChart");
       if (c1) {
         appState.charts.pos = new Chart(c1, {
@@ -1355,42 +1494,180 @@
           data: {
             labels: posList.map(p => p.pos),
             datasets: [
-              { label: "ลารวมสะสม (วัน)", data: posList.map(p => p.ovLeave), backgroundColor: "#6366f1", yAxisID: "y" },
-              { label: "% ลาสะสม", data: posList.map(p => pct(p.ovLeave, p.ovWork)), type: "line", borderColor: "#f43f5e", backgroundColor: "#f43f5e", yAxisID: "y1" }
-            ]
-          },
-          options: { responsive: true, maintainAspectRatio: false, animation: false, scales: { y: { beginAtZero: true, position: "left" }, y1: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false } } } }
-        });
-      }
-
-      // Full-Width 31 Days Combined Bar + Percentage Line Chart
-      const trend31 = overall.dailyTrend.slice(-31);
-      document.getElementById("dailyChartDaysBadge").textContent = `${trend31.length} วัน`;
-      const inner = document.getElementById("dailyOverallChartInner");
-      if (inner) inner.style.width = trend31.length > 15 ? `${trend31.length * 46}px` : "100%";
-
-      const c2 = document.getElementById("dailyOverallCombinedChart");
-      if (c2) {
-        appState.charts.combined31 = new Chart(c2, {
-          type: "bar",
-          data: {
-            labels: trend31.map(t => t.date.slice(5)),
-            datasets: [
-              { label: "ลา (คน)", data: trend31.map(t => t.leave), backgroundColor: "#6366f1", yAxisID: "y" },
-              { label: "ขาด (คน)", data: trend31.map(t => t.absent), backgroundColor: "#f43f5e", yAxisID: "y" },
-              { label: "มาสาย (คน)", data: trend31.map(t => t.late), backgroundColor: "#f59e0b", yAxisID: "y" },
-              { label: "% มาปกติ", data: trend31.map(t => pct(Math.max(0, t.present - t.late), t.workdays)), type: "line", borderColor: "#10b981", backgroundColor: "#10b981", tension: 0.25, yAxisID: "y1" },
-              { label: "% ลา", data: trend31.map(t => pct(t.leave, t.workdays)), type: "line", borderColor: "#4f46e5", borderDash: [4, 4], tension: 0.25, yAxisID: "y1" },
-              { label: "% ขาด", data: trend31.map(t => pct(t.absent, t.workdays)), type: "line", borderColor: "#e11d48", borderDash: [4, 4], tension: 0.25, yAxisID: "y1" }
+              {
+                type: "bar",
+                label: "ลารวมสะสม (วัน)",
+                data: posList.map(p => p.ovLeave),
+                backgroundColor: posList.map((_, i) => pastelPalette[i % pastelPalette.length]),
+                borderColor: "#a78bfa",
+                borderWidth: 1,
+                borderRadius: 8,
+                yAxisID: "y"
+              },
+              {
+                type: "line",
+                label: "% ลาสะสม (แกนขวา)",
+                data: posList.map(p => pct(p.ovLeave, p.ovWork)),
+                borderColor: "#fb7185",
+                backgroundColor: "#ffe4e6",
+                borderWidth: 2.5,
+                pointRadius: 5,
+                pointBorderColor: "#e11d48",
+                pointBackgroundColor: "#ffffff",
+                tension: 0.25,
+                yAxisID: "y1"
+              }
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             animation: false,
+            plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
             scales: {
-              y: { beginAtZero: true, position: "left", title: { display: true, text: "จำนวน (คน)" } },
-              y1: { beginAtZero: true, max: 100, position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "อัตราส่วน (%)" } }
+              y: { beginAtZero: true, position: "left", title: { display: true, text: "จำนวนวันลา", font: { size: 10 } } },
+              y1: {
+                beginAtZero: true,
+                position: "right",
+                grid: { drawOnChartArea: false },
+                ticks: { callback: v => v + "%" },
+                title: { display: true, text: "% ลา", font: { size: 10 } }
+              }
+            }
+          }
+        });
+      }
+
+      // Compute Daily, Weekly, and Monthly summaries for the single unified chart
+      const weekStart = getWeekStartISO(dateStr);
+      const monthBounds = getMonthBoundsISO(dateStr);
+
+      const dSum = computeOverallData(dateStr, dateStr, baseEmps);
+      const wSum = computeOverallData(weekStart, dateStr, baseEmps);
+      const mSum = computeOverallData(monthBounds.start, monthBounds.end, baseEmps);
+
+      const periods = [
+        { label: `รายวัน (${dateStr.slice(5)})`, s: dSum },
+        { label: `รายสัปดาห์ (${weekStart.slice(5)}..${dateStr.slice(5)})`, s: wSum },
+        { label: `รายเดือน (${dateStr.slice(0, 7)})`, s: mSum }
+      ];
+
+      const leaveCounts = periods.map(p => p.s.totalLeave);
+      const absentCounts = periods.map(p => p.s.totalAbsent);
+      const lateCounts = periods.map(p => p.s.totalLate);
+
+      const leavePcts = periods.map(p => pct(p.s.totalLeave, p.s.totalWorkdays));
+      const absentPcts = periods.map(p => pct(p.s.totalAbsent, p.s.totalWorkdays));
+      const latePcts = periods.map(p => pct(p.s.totalLate, p.s.totalWorkdays));
+      const onTimePcts = periods.map(p => pct(Math.max(0, p.s.totalPresent - p.s.totalLate), p.s.totalWorkdays));
+
+      // Chart 2 (Unified): Daily / Weekly / Monthly Counts (Bars) + Rates % (Lines) in 1 chart
+      const c2 = document.getElementById("periodCombinedChart");
+      if (c2) {
+        appState.charts.periodCombined = new Chart(c2, {
+          type: "bar",
+          data: {
+            labels: periods.map(p => p.label),
+            datasets: [
+              {
+                type: "bar",
+                label: "ลางาน (วัน)",
+                data: leaveCounts,
+                backgroundColor: "#c4b5fd",
+                borderColor: "#8b5cf6",
+                borderWidth: 1,
+                borderRadius: 6,
+                yAxisID: "y"
+              },
+              {
+                type: "bar",
+                label: "ขาด/ไม่สแกน (วัน)",
+                data: absentCounts,
+                backgroundColor: "#fecdd3",
+                borderColor: "#f43f5e",
+                borderWidth: 1,
+                borderRadius: 6,
+                yAxisID: "y"
+              },
+              {
+                type: "bar",
+                label: "มาสาย (ครั้ง)",
+                data: lateCounts,
+                backgroundColor: "#fed7aa",
+                borderColor: "#fb923c",
+                borderWidth: 1,
+                borderRadius: 6,
+                yAxisID: "y"
+              },
+              {
+                type: "line",
+                label: "% ลางาน",
+                data: leavePcts,
+                borderColor: "#7c3aed",
+                backgroundColor: "#ffffff",
+                borderWidth: 2,
+                pointRadius: 4,
+                tension: 0.2,
+                yAxisID: "y1"
+              },
+              {
+                type: "line",
+                label: "% ขาดงาน",
+                data: absentPcts,
+                borderColor: "#e11d48",
+                backgroundColor: "#ffffff",
+                borderWidth: 2,
+                pointRadius: 4,
+                tension: 0.2,
+                yAxisID: "y1"
+              },
+              {
+                type: "line",
+                label: "% มาสาย",
+                data: latePcts,
+                borderColor: "#ea580c",
+                backgroundColor: "#ffffff",
+                borderWidth: 2,
+                pointRadius: 4,
+                tension: 0.2,
+                yAxisID: "y1"
+              },
+              {
+                type: "line",
+                label: "% มาปกติ",
+                data: onTimePcts,
+                borderColor: "#059669",
+                backgroundColor: "#ffffff",
+                borderWidth: 2.5,
+                borderDash: [4, 3],
+                pointRadius: 4,
+                tension: 0.2,
+                yAxisID: "y1"
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: { position: "bottom", labels: { boxWidth: 11, font: { size: 10.5 } } }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                position: "left",
+                ticks: { precision: 0 },
+                title: { display: true, text: "จำนวน (วัน / ครั้ง)", font: { size: 10 } }
+              },
+              y1: {
+                beginAtZero: true,
+                max: 100,
+                position: "right",
+                grid: { drawOnChartArea: false },
+                ticks: { callback: v => v + "%" },
+                title: { display: true, text: "อัตราส่วน (%)", font: { size: 10 } }
+              }
             }
           }
         });
@@ -1398,7 +1675,7 @@
     }
 
     // =========================================================================
-    // 5. ALL EMPLOYEES, ATTENDANCE, RAW SCANS, CALENDAR, LEAVES, MASTER
+    // 5. VIEWS & CRUD ACTIONS
     // =========================================================================
     function renderAllEmployeesView() {
       const dateStr = getSelectedDate();
@@ -1406,27 +1683,31 @@
       const emps = getFilteredEmployees();
       const overall = computeOverallData(range.start, range.end, emps);
       const ovMap = new Map(overall.individuals.map(i => [i.code, i]));
+
       document.getElementById("allEmpDateLabel").textContent = dateStr;
       document.getElementById("allEmployeesStatusBody").innerHTML = emps.map(emp => {
         const r = computeRowForEmployee(emp, dateStr);
         const ov = ovMap.get(emp.code) || { absent: 0, leave: 0 };
-        return `<tr class="hover:bg-slate-50">
-          <td class="py-2 px-3"><div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[10px]">${escHtml(emp.name.slice(0, 2))}</div></td>
-          <td class="py-2 px-3 font-mono">${escHtml(emp.code)}</td>
-          <td class="py-2 px-3 font-medium">${escHtml(emp.name)}</td>
-          <td class="py-2 px-3">${escHtml(emp.dept || "-")}</td>
-          <td class="py-2 px-3">${escHtml(emp.site)}</td>
-          <td class="py-2 px-3">${emp.resignDate && dateStr > emp.resignDate ? "พ้นสภาพ" : "ปฏิบัติงาน"}</td>
-          <td class="py-2 px-3 font-semibold">${escHtml(r.statusLabel)}</td>
-          <td class="py-2 px-3">${escHtml(r.timeIn || "-")}</td>
-          <td class="py-2 px-3">${escHtml(r.timeOut || "-")}</td>
-          <td class="py-2 px-3 font-semibold">${ov.absent + ov.leave} (ขาด ${ov.absent} / ลา ${ov.leave})</td>
-        </tr>`;
+        return `
+          <tr class="hover:bg-purple-50/40">
+            <td class="py-2 px-3"><div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[10px]">${escHtml(emp.name.slice(0, 2))}</div></td>
+            <td class="py-2 px-3 font-mono">${escHtml(emp.code)}</td>
+            <td class="py-2 px-3 font-medium">${escHtml(emp.name)}</td>
+            <td class="py-2 px-3">${escHtml(emp.dept || "-")}</td>
+            <td class="py-2 px-3">${escHtml(emp.site)}</td>
+            <td class="py-2 px-3">${emp.resignDate && dateStr > emp.resignDate ? "พ้นสภาพ" : "ปฏิบัติงาน"}</td>
+            <td class="py-2 px-3 font-semibold">${escHtml(r.statusLabel)}</td>
+            <td class="py-2 px-3">${escHtml(r.timeIn || "-")}</td>
+            <td class="py-2 px-3">${escHtml(r.timeOut || "-")}</td>
+            <td class="py-2 px-3 font-semibold">${ov.absent + ov.leave} (ขาด ${ov.absent} / ลา ${ov.leave})</td>
+          </tr>
+        `;
       }).join("");
     }
 
     function updateAttendanceOverride(code, field, value) {
-      const key = `${getSelectedDate()}_${code}`;
+      const dateStr = getSelectedDate();
+      const key = `${dateStr}_${code}`;
       if (!appState.overrides[key]) appState.overrides[key] = {};
       appState.overrides[key][field] = value;
       saveJSON(STORAGE_KEYS.overrides, appState.overrides);
@@ -1443,20 +1724,11 @@
       });
       saveJSON(STORAGE_KEYS.overrides, appState.overrides);
       renderAll();
-      showToast("ตรวจจับกะเช้า/ดึกอัตโนมัติเรียบร้อยแล้ว");
+      showToast("ตรวจจับกะอัตโนมัติเรียบร้อยแล้ว");
     }
 
-    async function saveAttendanceRecords() {
-      const dateStr = getSelectedDate();
-      const rows = getFilteredEmployees().filter(e => isEmployeeActiveOnDate(e, dateStr)).map(emp => {
-        const r = computeRowForEmployee(emp, dateStr);
-        return { work_date: dateStr, employee_code: emp.code, site: emp.site, shift: r.shift, day_type: r.dayType, time_in: r.timeIn, time_out: r.timeOut, break_ot: r.breakOt, pre_shift_ot: r.preShiftOt, ot_1_0: r.ot1_0, ot_1_5: r.ot1_5, ot_3_0: r.ot3_0, late_minutes: r.lateMinutes, status: r.statusCode.toLowerCase() };
-      });
+    function saveAttendanceRecords() {
       saveJSON(STORAGE_KEYS.overrides, appState.overrides);
-      if (supabaseClient && rows.length) {
-        const { error } = await supabaseClient.from("attendance_records").upsert(rows, { onConflict: "work_date,employee_code" });
-        if (error) { showToast("บันทึกในเครื่องแล้ว (Supabase: " + error.message + ")"); return; }
-      }
       showToast("บันทึกข้อมูลเวลาและ OT ลงระบบเรียบร้อยแล้ว");
     }
 
@@ -1465,47 +1737,85 @@
       const emps = getFilteredEmployees().filter(e => isEmployeeActiveOnDate(e, dateStr));
       document.getElementById("attendanceTableBody").innerHTML = emps.map(emp => {
         const r = computeRowForEmployee(emp, dateStr);
-        return `<tr class="hover:bg-slate-50">
-          <td class="py-2 px-3 font-medium">${escHtml(emp.code)} - ${escHtml(emp.name)}</td>
-          <td class="py-2 px-3">${escHtml(emp.site)}</td>
-          <td class="py-2 px-3"><select onchange="updateAttendanceOverride('${escHtml(emp.code)}','dayType',this.value)" class="border rounded px-1.5 py-1 text-xs"><option value="workday" ${r.dayType==="workday"?"selected":""}>Normal</option><option value="offday" ${r.dayType==="offday"?"selected":""}>Offday</option></select></td>
-          <td class="py-2 px-3"><select onchange="updateAttendanceOverride('${escHtml(emp.code)}','shift',this.value)" class="border rounded px-1.5 py-1 text-xs"><option value="day" ${r.shift==="day"?"selected":""}>เช้า</option><option value="night" ${r.shift==="night"?"selected":""}>ดึก</option></select></td>
-          <td class="py-2 px-3"><input type="time" value="${escHtml(r.timeIn)}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','timeIn',this.value)" class="border rounded px-1.5 py-1 text-xs" /></td>
-          <td class="py-2 px-3"><input type="time" value="${escHtml(r.timeOut)}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','timeOut',this.value)" class="border rounded px-1.5 py-1 text-xs" /></td>
-          <td class="py-2 px-3">${r.lateMinutes}</td>
-          <td class="py-2 px-3"><input type="number" step="0.5" min="0" value="${r.breakOt}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','breakOt',Number(this.value))" class="w-16 border rounded px-1.5 py-1 text-xs" /></td>
-          <td class="py-2 px-3"><input type="number" step="0.5" min="0" value="${r.preShiftOt}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','preShiftOt',Number(this.value))" class="w-16 border rounded px-1.5 py-1 text-xs" /></td>
-          <td class="py-2 px-3 font-semibold text-sky-700">${r.ot1_0}</td>
-          <td class="py-2 px-3 font-semibold text-emerald-700">${r.ot1_5}</td>
-          <td class="py-2 px-3 font-semibold text-purple-700">${r.ot3_0}</td>
-          <td class="py-2 px-3 font-semibold">${escHtml(r.statusLabel)}</td>
-        </tr>`;
+        return `
+          <tr class="hover:bg-purple-50/40">
+            <td class="py-2 px-3 font-medium">${escHtml(emp.code)} - ${escHtml(emp.name)}</td>
+            <td class="py-2 px-3">${escHtml(emp.site)}</td>
+            <td class="py-2 px-3">
+              <select onchange="updateAttendanceOverride('${escHtml(emp.code)}','dayType',this.value)" class="border border-purple-200 bg-white rounded-lg px-1.5 py-1 text-xs">
+                <option value="workday" ${r.dayType === "workday" ? "selected" : ""}>Normal</option>
+                <option value="offday" ${r.dayType === "offday" ? "selected" : ""}>Offday</option>
+              </select>
+            </td>
+            <td class="py-2 px-3">
+              <select onchange="updateAttendanceOverride('${escHtml(emp.code)}','shift',this.value)" class="border border-purple-200 bg-white rounded-lg px-1.5 py-1 text-xs">
+                <option value="day" ${r.shift === "day" ? "selected" : ""}>กะเช้า (07:30)</option>
+                <option value="night" ${r.shift === "night" ? "selected" : ""}>กะดึก (19:30)</option>
+              </select>
+            </td>
+            <td class="py-2 px-3"><input type="time" value="${escHtml(r.timeIn)}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','timeIn',this.value)" class="border border-purple-200 bg-white rounded-lg px-1.5 py-1 text-xs" /></td>
+            <td class="py-2 px-3"><input type="time" value="${escHtml(r.timeOut)}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','timeOut',this.value)" class="border border-purple-200 bg-white rounded-lg px-1.5 py-1 text-xs" /></td>
+            <td class="py-2 px-3 ${r.lateMinutes > 0 ? "text-orange-700 font-bold" : ""}">${r.lateMinutes}</td>
+            <td class="py-2 px-3"><input type="number" step="0.5" min="0" value="${r.breakOt}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','breakOt',this.value)" class="w-16 border border-purple-200 bg-white rounded-lg px-1.5 py-1 text-xs" /></td>
+            <td class="py-2 px-3"><input type="number" step="0.5" min="0" value="${r.preShiftOt}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','preShiftOt',this.value)" class="w-16 border border-purple-200 bg-white rounded-lg px-1.5 py-1 text-xs" /></td>
+            <td class="py-2 px-3 font-semibold">${r.ot1_0.toFixed(2)}</td>
+            <td class="py-2 px-3 font-semibold text-sky-700">${r.ot1_5.toFixed(2)}</td>
+            <td class="py-2 px-3 font-semibold text-rose-700">${r.ot3_0.toFixed(2)}</td>
+            <td class="py-2 px-3 font-semibold">${escHtml(r.statusLabel)}</td>
+          </tr>
+        `;
       }).join("");
     }
 
     function populateEmployeeDropdowns() {
       const emps = getFilteredEmployees();
       const opts = emps.map(e => `<option value="${escHtml(e.code)}">${escHtml(e.code)} - ${escHtml(e.name)} (${escHtml(e.site)})</option>`).join("");
-      ["scanEmpSelect", "leaveEmpSelect"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
+      const scanSel = document.getElementById("scanEmpId");
+      const leaveSel = document.getElementById("leaveEmpId");
+      if (scanSel) scanSel.innerHTML = opts;
+      if (leaveSel) leaveSel.innerHTML = opts;
     }
 
     async function addRawScan(e) {
       e.preventDefault();
-      const code = document.getElementById("scanEmpSelect").value;
+      const code = document.getElementById("scanEmpId").value;
+      const date = document.getElementById("scanDate").value;
+      const timeIn = document.getElementById("scanIn").value;
+      const timeOut = document.getElementById("scanOut").value;
+      const source = document.getElementById("scanSource").value;
       const emp = appState.employees.find(x => x.code === code);
       if (!emp) return;
-      const item = { id: "scan-" + Date.now(), code, name: emp.name, site: emp.site, date: document.getElementById("scanDate").value, timeIn: document.getElementById("scanTimeIn").value, timeOut: document.getElementById("scanTimeOut").value, source: document.getElementById("scanSource").value };
-      appState.rawScans = appState.rawScans.filter(s => !(s.code === item.code && s.date === item.date));
-      appState.rawScans.push(item);
+
+      const rowObj = { id: "scan-" + Date.now(), code, name: emp.name, site: emp.site, date, timeIn, timeOut, source };
+      appState.rawScans = appState.rawScans.filter(s => !(s.code === code && s.date === date));
+      appState.rawScans.push(rowObj);
       saveJSON(STORAGE_KEYS.rawScans, appState.rawScans);
-      if (supabaseClient) await supabaseClient.from("raw_scans").insert([{ scan_date: item.date, employee_code: item.code, site: item.site, time_in: item.timeIn, time_out: item.timeOut, source: item.source }]);
+
+      if (supabaseClient) {
+        const { error } = await supabaseClient.from("raw_scans").insert({
+          scan_date: date,
+          employee_code: code,
+          site: emp.site,
+          time_in: timeIn,
+          time_out: timeOut,
+          source
+        });
+        if (error) {
+          showToast("บันทึก LocalStorage แล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ: " + error.message);
+          renderAll();
+          return;
+        }
+      }
       renderAll();
-      showToast("เพิ่มข้อมูลเวลาดิบเรียบร้อยแล้ว");
+      showToast(supabaseClient ? "เพิ่มเวลาดิบและซิงค์ขึ้น Supabase แล้ว" : "เพิ่มข้อมูลเวลาดิบลง LocalStorage แล้ว");
     }
 
     async function deleteRawScan(id) {
       appState.rawScans = appState.rawScans.filter(s => s.id !== id);
       saveJSON(STORAGE_KEYS.rawScans, appState.rawScans);
+      if (supabaseClient) {
+        await supabaseClient.from("raw_scans").delete().eq("id", id);
+      }
       renderAll();
     }
 
@@ -1515,8 +1825,19 @@
       const list = appState.rawScans.filter(s => s.date === dateStr && (site === "ALL" || s.site === site));
       document.getElementById("rawScansCountLabel").textContent = `${list.length} รายการ`;
       document.getElementById("rawScansTableBody").innerHTML = list.length
-        ? list.map(s => `<tr class="hover:bg-slate-50"><td class="py-2 px-3">${escHtml(s.date)}</td><td class="py-2 px-3 font-mono">${escHtml(s.code)}</td><td class="py-2 px-3">${escHtml(s.name)}</td><td class="py-2 px-3">${escHtml(s.site)}</td><td class="py-2 px-3">${escHtml(s.timeIn || "-")}</td><td class="py-2 px-3">${escHtml(s.timeOut || "-")}</td><td class="py-2 px-3">${escHtml(s.source)}</td><td class="py-2 px-3 text-right"><button type="button" onclick="deleteRawScan('${escHtml(s.id)}')" class="text-rose-600 hover:underline">ลบ</button></td></tr>`).join("")
-        : `<tr><td colspan="8" class="py-4 text-center text-slate-400">ไม่มีข้อมูลเวลาดิบในวันที่เลือก</td></tr>`;
+        ? list.map(s => `
+          <tr class="hover:bg-purple-50/40">
+            <td class="py-2 px-3">${escHtml(s.date)}</td>
+            <td class="py-2 px-3 font-mono">${escHtml(s.code)}</td>
+            <td class="py-2 px-3">${escHtml(s.name || "-")}</td>
+            <td class="py-2 px-3">${escHtml(s.site)}</td>
+            <td class="py-2 px-3">${escHtml(s.timeIn || "-")}</td>
+            <td class="py-2 px-3">${escHtml(s.timeOut || "-")}</td>
+            <td class="py-2 px-3">${escHtml(s.source || "scanner")}</td>
+            <td class="py-2 px-3 text-right"><button type="button" onclick="deleteRawScan('${escHtml(s.id)}')" class="text-rose-600 hover:underline">ลบ</button></td>
+          </tr>
+        `).join("")
+        : `<tr><td colspan="8" class="py-4 text-center text-slate-400">ไม่มีรายการเวลาดิบในวันที่เลือก</td></tr>`;
     }
 
     function handleRawExcelFile(event) {
@@ -1525,134 +1846,215 @@
       const reader = new FileReader();
       reader.onload = e => {
         const wb = XLSX.read(e.target.result, { type: "array", cellDates: true });
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
-        const empMap = new Map(appState.employees.map(emp => [emp.code, emp]));
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
         const grouped = new Map();
 
         rows.forEach(r => {
-          const code = String(r["รหัส"] || r["รหัส*"] || r["employee_code"] || "").trim();
+          const code = String(r["รหัส"] || r["employee_code"] || r["code"] || "").trim();
           if (!code) return;
-          const emp = empMap.get(code) || { code, name: code, site: appState.selectedSite === "ALL" ? "GMT2" : appState.selectedSite };
-          if (appState.selectedSite !== "ALL" && emp.site !== appState.selectedSite) return;
+          const emp = appState.employees.find(x => x.code === code);
+          if (appState.selectedSite !== "ALL" && emp && emp.site !== appState.selectedSite) return;
 
           const dtRaw = r["วัน-เวลาสแกน"] || r["datetime"] || "";
-          if (dtRaw) {
-            let dt = dtRaw instanceof Date ? dtRaw : new Date(dtRaw);
-            if (!Number.isNaN(dt.getTime())) {
-              const dStr = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-              const tStr = dt.toTimeString().slice(0, 5);
-              const k = `${code}_${dStr}`;
-              if (!grouped.has(k)) grouped.set(k, { id: "imp-" + k, code, name: emp.name, site: emp.site, date: dStr, times: [], source: "scanner" });
-              grouped.get(k).times.push(tStr);
-              return;
-            }
+          let dateStr = String(r["scan_date"] || r["วันที่"] || "").slice(0, 10);
+          let timeStr = String(r["time_in"] || "").slice(0, 5);
+          let outStr = String(r["time_out"] || "").slice(0, 5);
+
+          if (dtRaw instanceof Date && !Number.isNaN(dtRaw.getTime())) {
+            const offset = dtRaw.getTimezoneOffset() * 60000;
+            const iso = new Date(dtRaw.getTime() - offset).toISOString();
+            dateStr = iso.slice(0, 10);
+            timeStr = iso.slice(11, 16);
+          } else if (typeof dtRaw === "string" && dtRaw.includes(" ")) {
+            const parts = dtRaw.trim().split(/\s+/);
+            dateStr = parts[0].slice(0, 10);
+            timeStr = parts[1].slice(0, 5);
           }
-          const dStr = parseExcelDateString(r["scan_date"] || r["วันที่"]);
-          if (dStr) {
-            grouped.set(`${code}_${dStr}`, { id: `imp-${code}_${dStr}`, code, name: emp.name, site: emp.site, date: dStr, timeIn: String(r["time_in"] || r["เข้า"] || "").slice(0, 5), timeOut: String(r["time_out"] || r["ออก"] || "").slice(0, 5), source: "scanner" });
+
+          if (!dateStr) return;
+          const key = `${dateStr}_${code}`;
+          if (!grouped.has(key)) {
+            grouped.set(key, {
+              id: "imp-" + key,
+              code,
+              name: emp ? emp.name : code,
+              site: emp ? emp.site : (appState.selectedSite === "ALL" ? "GMT2" : appState.selectedSite),
+              date: dateStr,
+              times: [],
+              timeIn: timeStr,
+              timeOut: outStr,
+              source: "scanner"
+            });
           }
+          const item = grouped.get(key);
+          if (timeStr) item.times.push(timeStr);
+          if (outStr) item.times.push(outStr);
         });
 
         appState.pendingRawImport = Array.from(grouped.values()).map(item => {
-          if (item.times) { item.times.sort(); item.timeIn = item.times[0] || ""; item.timeOut = item.times.length > 1 ? item.times[item.times.length - 1] : ""; delete item.times; }
-          return item;
+          const sorted = [...new Set(item.times)].sort();
+          return {
+            ...item,
+            timeIn: sorted[0] || item.timeIn || "",
+            timeOut: sorted.length > 1 ? sorted[sorted.length - 1] : (item.timeOut || "")
+          };
         });
 
         document.getElementById("rawPreviewCount").textContent = appState.pendingRawImport.length;
         document.getElementById("confirmRawImportBtn").disabled = appState.pendingRawImport.length === 0;
-        document.getElementById("rawImportPreviewBox").classList.toggle("hidden", appState.pendingRawImport.length === 0);
-        document.getElementById("rawImportPreviewBody").innerHTML = appState.pendingRawImport.slice(0, 50).map(x => `<tr><td class="py-1.5 px-3 font-mono">${escHtml(x.code)}</td><td class="py-1.5 px-3">${escHtml(x.name)}</td><td class="py-1.5 px-3">${escHtml(x.site)}</td><td class="py-1.5 px-3">${escHtml(x.date)}</td><td class="py-1.5 px-3">${escHtml(x.timeIn)}</td><td class="py-1.5 px-3">${escHtml(x.timeOut)}</td></tr>`).join("");
+        const box = document.getElementById("rawImportPreviewBox");
+        box.classList.toggle("hidden", appState.pendingRawImport.length === 0);
+        document.getElementById("rawImportPreviewBody").innerHTML = appState.pendingRawImport.slice(0, 50).map(x => `
+          <tr>
+            <td class="py-1.5 px-3 font-mono">${escHtml(x.code)}</td>
+            <td class="py-1.5 px-3">${escHtml(x.name)}</td>
+            <td class="py-1.5 px-3">${escHtml(x.site)}</td>
+            <td class="py-1.5 px-3">${escHtml(x.date)}</td>
+            <td class="py-1.5 px-3">${escHtml(x.timeIn)}</td>
+            <td class="py-1.5 px-3">${escHtml(x.timeOut)}</td>
+          </tr>
+        `).join("");
       };
       reader.readAsArrayBuffer(file);
     }
 
     async function confirmImportRawScans() {
       if (!appState.pendingRawImport.length) return;
-      const incoming = [...appState.pendingRawImport];
-      const map = new Map(appState.rawScans.map(s => [`${s.code}_${s.date}`, s]));
-      incoming.forEach(item => map.set(`${item.code}_${item.date}`, item));
+      const map = new Map(appState.rawScans.map(s => [`${s.date}_${s.code}`, s]));
+      appState.pendingRawImport.forEach(item => map.set(`${item.date}_${item.code}`, item));
       appState.rawScans = Array.from(map.values());
       saveJSON(STORAGE_KEYS.rawScans, appState.rawScans);
 
       if (supabaseClient) {
-        const dbRows = incoming.map(x => ({ scan_date: x.date, employee_code: x.code, site: x.site, time_in: x.timeIn, time_out: x.timeOut, source: "scanner" }));
-        await supabaseClient.from("raw_scans").insert(dbRows);
+        const payload = appState.pendingRawImport.map(x => ({
+          scan_date: x.date,
+          employee_code: x.code,
+          site: x.site,
+          time_in: x.timeIn || "",
+          time_out: x.timeOut || "",
+          source: x.source || "scanner"
+        }));
+        const { error } = await supabaseClient.from("raw_scans").insert(payload);
+        if (error) {
+          showToast("บันทึก LocalStorage แล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ: " + error.message);
+        }
       }
+
+      const count = appState.pendingRawImport.length;
       appState.pendingRawImport = [];
       document.getElementById("rawImportPreviewBox").classList.add("hidden");
       document.getElementById("confirmRawImportBtn").disabled = true;
       document.getElementById("rawPreviewCount").textContent = "0";
       renderAll();
-      showToast(`นำเข้าข้อมูลเวลาดิบสำเร็จ ${incoming.length} รายการ`);
+      showToast(`นำเข้าข้อมูลเวลาดิบสำเร็จ ${count} รายการ`);
     }
 
     function toggleCalendarDayType(dateStr) {
-      appState.offdays[dateStr] = getDayTypeForDate(dateStr) === "offday" ? "workday" : "offday";
+      const cur = getDayTypeForDate(dateStr);
+      appState.offdays[dateStr] = cur === "offday" ? "workday" : "offday";
       saveJSON(STORAGE_KEYS.offdays, appState.offdays);
-      renderAll();
+      renderCalendarView();
+      renderDashboard();
     }
 
     function renderCalendarView() {
-      const base = new Date(getSelectedDate() + "T00:00:00");
-      const year = base.getFullYear(), month = base.getMonth();
-      document.getElementById("calendarMonthLabel").textContent = base.toLocaleDateString("th-TH", { month: "long", year: "numeric" });
-      const firstDay = new Date(year, month, 1).getDay();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const monthInput = document.getElementById("calendarMonthInput");
+      if (!monthInput.value) monthInput.value = getSelectedDate().slice(0, 7);
+      const [y, m] = monthInput.value.split("-").map(Number);
+      const firstDay = new Date(y, m - 1, 1).getDay();
+      const daysInMonth = new Date(y, m, 0).getDate();
+
       let html = "";
-      for (let i = 0; i < firstDay; i++) html += `<div></div>`;
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="p-2 rounded-xl bg-purple-50/40"></div>`;
+      }
       for (let d = 1; d <= daysInMonth; d++) {
-        const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        const isOff = getDayTypeForDate(dateStr) === "offday";
-        html += `<button type="button" onclick="toggleCalendarDayType('${dateStr}')" class="p-2.5 rounded-xl border text-left transition ${isOff ? "bg-rose-50 border-rose-200 text-rose-800" : "bg-emerald-50/60 border-emerald-200 text-slate-800"}"><div class="font-bold text-sm">${d}</div><div class="text-[10px] mt-0.5">${isOff ? "Offday" : "Normal"}</div></button>`;
+        const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const dtype = getDayTypeForDate(dateStr);
+        const isOff = dtype === "offday";
+        html += `
+          <button type="button" onclick="toggleCalendarDayType('${dateStr}')" class="p-2.5 rounded-xl border text-left transition ${isOff ? "bg-rose-50 border-rose-200 text-rose-800" : "bg-emerald-50 border-emerald-200 text-emerald-900"}">
+            <div class="font-bold text-xs">${d}</div>
+            <div class="text-[11px] mt-1">${isOff ? "Offday" : "Normal"}</div>
+          </button>
+        `;
       }
       document.getElementById("calendarGrid").innerHTML = html;
     }
 
     async function addLeaveRecord(e) {
       e.preventDefault();
-      const code = document.getElementById("leaveEmpSelect").value;
+      const code = document.getElementById("leaveEmpId").value;
+      const leaveType = document.getElementById("leaveType").value;
+      const startDate = document.getElementById("leaveStart").value;
+      const endDate = document.getElementById("leaveEnd").value;
+      const note = document.getElementById("leaveNote").value;
       const emp = appState.employees.find(x => x.code === code);
       if (!emp) return;
-      const item = { id: "lv-" + Date.now(), code, name: emp.name, site: emp.site, leaveType: document.getElementById("leaveTypeSelect").value, startDate: document.getElementById("leaveStart").value, endDate: document.getElementById("leaveEnd").value, note: document.getElementById("leaveNote").value.trim() };
-      appState.leaves.push(item);
+
+      const finalEnd = endDate < startDate ? startDate : endDate;
+      appState.leaves.unshift({
+        id: "lv-" + Date.now(),
+        code,
+        name: emp.name,
+        site: emp.site,
+        leaveType,
+        startDate,
+        endDate: finalEnd,
+        note
+      });
       saveJSON(STORAGE_KEYS.leaves, appState.leaves);
-      if (supabaseClient) await supabaseClient.from("leaves").insert([{ employee_code: item.code, site: item.site, start_date: item.startDate, end_date: item.endDate, leave_type: item.leaveType, note: item.note }]);
+
+      if (supabaseClient) {
+        const { error } = await supabaseClient.from("leaves").insert({
+          employee_code: code,
+          site: emp.site,
+          start_date: startDate,
+          end_date: finalEnd,
+          leave_type: leaveType,
+          note
+        });
+        if (error) {
+          showToast("บันทึก LocalStorage แล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ: " + error.message);
+          document.getElementById("leaveNote").value = "";
+          renderAll();
+          return;
+        }
+      }
+
       document.getElementById("leaveNote").value = "";
       renderAll();
-      showToast("บันทึกข้อมูลการลางานเรียบร้อยแล้ว");
+      showToast(supabaseClient ? "บันทึกวันลาและซิงค์ขึ้น Supabase แล้ว" : "บันทึกวันลาลง LocalStorage แล้ว");
     }
 
     async function deleteLeave(id) {
-      appState.leaves = appState.leaves.filter(l => l.id !== id);
+      appState.leaves = appState.leaves.filter(lv => lv.id !== id);
       saveJSON(STORAGE_KEYS.leaves, appState.leaves);
+      if (supabaseClient) {
+        await supabaseClient.from("leaves").delete().eq("id", id);
+      }
       renderAll();
     }
 
     function renderLeavesView() {
       const site = appState.selectedSite;
-      const list = appState.leaves.filter(l => site === "ALL" || l.site === site);
+      const list = appState.leaves.filter(lv => site === "ALL" || lv.site === site);
       document.getElementById("leavesCountLabel").textContent = `${list.length} รายการ`;
       document.getElementById("leavesTableBody").innerHTML = list.length
-        ? list.map(lv => `<tr class="hover:bg-slate-50"><td class="py-2 px-3 font-mono">${escHtml(lv.code)}</td><td class="py-2 px-3">${escHtml(lv.name)}</td><td class="py-2 px-3">${escHtml(lv.site)}</td><td class="py-2 px-3 font-semibold text-indigo-700">${escHtml(lv.leaveType)}</td><td class="py-2 px-3">${escHtml(lv.startDate)}</td><td class="py-2 px-3">${escHtml(lv.endDate)}</td><td class="py-2 px-3">${escHtml(lv.note || "-")}</td><td class="py-2 px-3 text-right"><button type="button" onclick="deleteLeave('${escHtml(lv.id)}')" class="text-rose-600 hover:underline">ลบ</button></td></tr>`).join("")
+        ? list.map(lv => `
+          <tr class="hover:bg-purple-50/40">
+            <td class="py-2 px-3 font-mono">${escHtml(lv.code)}</td>
+            <td class="py-2 px-3">${escHtml(lv.name || "-")}</td>
+            <td class="py-2 px-3">${escHtml(lv.site)}</td>
+            <td class="py-2 px-3 font-semibold text-purple-700">${escHtml(lv.leaveType)}</td>
+            <td class="py-2 px-3">${escHtml(lv.startDate)}</td>
+            <td class="py-2 px-3">${escHtml(lv.endDate)}</td>
+            <td class="py-2 px-3">${escHtml(lv.note || "-")}</td>
+            <td class="py-2 px-3 text-right"><button type="button" onclick="deleteLeave('${escHtml(lv.id)}')" class="text-rose-600 hover:underline">ลบ</button></td>
+          </tr>
+        `).join("")
         : `<tr><td colspan="8" class="py-4 text-center text-slate-400">ไม่มีรายการลางาน</td></tr>`;
-    }
-
-    function parseExcelDateString(v) {
-      if (v === null || v === undefined || v === "") return "";
-      if (v instanceof Date && !Number.isNaN(v.getTime())) return new Date(v.getTime() - v.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-      if (typeof v === "number" && v > 20000 && v < 80000) {
-        const d = new Date(Math.floor(v - 25569) * 86400 * 1000);
-        if (!Number.isNaN(d.getTime())) return d.toISOString().slice(0, 10);
-      }
-      const s = String(v).trim();
-      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-      const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
-      if (m) {
-        let yr = Number(m[3]);
-        if (yr > 2400) yr -= 543;
-        return `${yr}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
-      }
-      return "";
     }
 
     function handleEmpExcelFile(event) {
@@ -1661,40 +2063,85 @@
       const reader = new FileReader();
       reader.onload = e => {
         const wb = XLSX.read(e.target.result, { type: "array", cellDates: true });
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
         appState.pendingEmpImport = rows.map(r => {
           const code = String(r["รหัส*"] || r["รหัส"] || r["employee_code"] || r["code"] || "").trim();
-          const name = String(r["ชื่อ"] || r["full_name"] || r["name"] || "").replace(/\s+/g, " ").trim();
+          const name = String(r["ชื่อ"] || r["full_name"] || r["name"] || "").trim().replace(/\s+/g, " ");
           const siteRaw = String(r["Section"] || r["site"] || r["ไซต์"] || "GMT2").trim().toUpperCase();
-          return { id: "emp-" + code, code, name, site: siteRaw === "GMT1" ? "GMT1" : "GMT2", dept: String(r["Position"] || r["department"] || r["แผนก"] || "").trim(), startDate: parseExcelDateString(r["วันเริ่มงาน"] || r["start_date"]), resignDate: parseExcelDateString(r["วันลาออก"] || r["resign_date"]), avatar: "" };
+          const site = siteRaw === "GMT1" ? "GMT1" : "GMT2";
+          const dept = String(r["Position"] || r["department"] || r["แผนก"] || "").trim();
+          const formatD = v => {
+            if (!v) return "";
+            if (v instanceof Date && !Number.isNaN(v.getTime())) {
+              const offset = v.getTimezoneOffset() * 60000;
+              return new Date(v.getTime() - offset).toISOString().slice(0, 10);
+            }
+            return String(v).slice(0, 10);
+          };
+          return {
+            id: "emp-" + code,
+            code,
+            name,
+            site,
+            dept,
+            startDate: formatD(r["วันเริ่มงาน"] || r["start_date"]),
+            resignDate: formatD(r["วันลาออก"] || r["resign_date"]),
+            avatar: ""
+          };
         }).filter(x => x.code && x.name && (appState.selectedSite === "ALL" || x.site === appState.selectedSite));
 
         document.getElementById("empPreviewCount").textContent = appState.pendingEmpImport.length;
         document.getElementById("confirmEmpImportBtn").disabled = appState.pendingEmpImport.length === 0;
-        document.getElementById("empImportPreviewBox").classList.toggle("hidden", appState.pendingEmpImport.length === 0);
-        document.getElementById("empImportPreviewBody").innerHTML = appState.pendingEmpImport.slice(0, 50).map(x => `<tr><td class="py-1.5 px-3">${escHtml(x.site)}</td><td class="py-1.5 px-3 font-mono">${escHtml(x.code)}</td><td class="py-1.5 px-3">${escHtml(x.name)}</td><td class="py-1.5 px-3">${escHtml(x.dept)}</td><td class="py-1.5 px-3">${escHtml(x.startDate || "-")}</td><td class="py-1.5 px-3">${escHtml(x.resignDate || "-")}</td></tr>`).join("");
+        const box = document.getElementById("empImportPreviewBox");
+        box.classList.toggle("hidden", appState.pendingEmpImport.length === 0);
+        document.getElementById("empImportPreviewBody").innerHTML = appState.pendingEmpImport.slice(0, 50).map(x => `
+          <tr>
+            <td class="py-1.5 px-3">${escHtml(x.site)}</td>
+            <td class="py-1.5 px-3 font-mono">${escHtml(x.code)}</td>
+            <td class="py-1.5 px-3">${escHtml(x.name)}</td>
+            <td class="py-1.5 px-3">${escHtml(x.dept)}</td>
+            <td class="py-1.5 px-3">${escHtml(x.startDate || "-")}</td>
+            <td class="py-1.5 px-3">${escHtml(x.resignDate || "-")}</td>
+          </tr>
+        `).join("");
       };
       reader.readAsArrayBuffer(file);
     }
 
     async function confirmImportEmployees() {
       if (!appState.pendingEmpImport.length) return;
-      const incoming = [...appState.pendingEmpImport];
       const map = new Map(appState.employees.map(e => [e.code, e]));
-      incoming.forEach(item => {
-        const ex = map.get(item.code);
-        map.set(item.code, ex ? { ...ex, ...item, id: ex.id, startDate: item.startDate || ex.startDate || "", resignDate: item.resignDate || ex.resignDate || "" } : item);
+      appState.pendingEmpImport.forEach(item => {
+        const existing = map.get(item.code);
+        map.set(item.code, existing ? { ...existing, ...item, id: existing.id } : item);
       });
       appState.employees = Array.from(map.values());
       saveJSON(STORAGE_KEYS.employees, appState.employees);
+
+      if (supabaseClient) {
+        const payload = appState.pendingEmpImport.map(x => ({
+          employee_code: x.code,
+          full_name: x.name,
+          site: x.site,
+          department: x.dept || "",
+          position: x.dept || "",
+          avatar_url: x.avatar || ""
+        }));
+        const { error } = await supabaseClient.from("employees").upsert(payload, { onConflict: "employee_code" });
+        if (error) {
+          showToast("อัปเดต LocalStorage แล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ: " + error.message);
+        }
+      }
+
+      const count = appState.pendingEmpImport.length;
       appState.pendingEmpImport = [];
       document.getElementById("empImportPreviewBox").classList.add("hidden");
       document.getElementById("confirmEmpImportBtn").disabled = true;
       document.getElementById("empPreviewCount").textContent = "0";
       populateDeptDropdown();
       renderAll();
-      const res = await upsertEmployeesToSupabase(incoming);
-      showToast(res.ok ? `อัปเดตรายชื่อ + วันเริ่มงาน/วันลาออก ลง Supabase สำเร็จ ${incoming.length} คน` : `อัปเดตรายชื่อสำเร็จ ${incoming.length} คน`);
+      showToast(`อัปเดตรายชื่อพนักงานสำเร็จ ${count} คน`);
     }
 
     async function saveEmployeeForm(e) {
@@ -1704,24 +2151,39 @@
       const name = document.getElementById("empNameInput").value.trim();
       const site = document.getElementById("empSiteInput").value;
       const dept = document.getElementById("empDeptInput").value.trim();
-      const startDate = toNullDate(document.getElementById("empStartDateInput").value) || "";
-      const resignDate = toNullDate(document.getElementById("empResignDateInput").value) || "";
+      const startDate = document.getElementById("empStartDateInput").value;
+      const resignDate = document.getElementById("empResignDateInput").value;
 
-      let targetEmp = { id: internalId || ("emp-" + Date.now()), code, name, site, dept, startDate, resignDate, avatar: "" };
       if (internalId) {
         const idx = appState.employees.findIndex(x => x.id === internalId);
-        if (idx >= 0) { targetEmp = { ...appState.employees[idx], code, name, site, dept, startDate, resignDate }; appState.employees[idx] = targetEmp; }
+        if (idx >= 0) appState.employees[idx] = { ...appState.employees[idx], code, name, site, dept, startDate, resignDate };
       } else {
         const idx = appState.employees.findIndex(x => x.code === code);
-        if (idx >= 0) { targetEmp = { ...appState.employees[idx], name, site, dept, startDate, resignDate }; appState.employees[idx] = targetEmp; }
-        else appState.employees.push(targetEmp);
+        if (idx >= 0) {
+          appState.employees[idx] = { ...appState.employees[idx], name, site, dept, startDate, resignDate };
+        } else {
+          appState.employees.push({ id: "emp-" + Date.now(), code, name, site, dept, startDate, resignDate, avatar: "" });
+        }
       }
       saveJSON(STORAGE_KEYS.employees, appState.employees);
+
+      if (supabaseClient) {
+        const { error } = await supabaseClient.from("employees").upsert({
+          employee_code: code,
+          full_name: name,
+          site,
+          department: dept,
+          position: dept
+        }, { onConflict: "employee_code" });
+        if (error) {
+          showToast("บันทึก LocalStorage แล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ: " + error.message);
+        }
+      }
+
       resetEmpForm();
       populateDeptDropdown();
       renderAll();
-      const res = await upsertEmployeesToSupabase([targetEmp]);
-      showToast(res.ok ? "บันทึกข้อมูลพนักงานลง Supabase เรียบร้อยแล้ว" : "บันทึกข้อมูลพนักงานเรียบร้อยแล้ว");
+      showToast(supabaseClient ? "บันทึกพนักงานและซิงค์ขึ้น Supabase แล้ว" : "บันทึกข้อมูลพนักงานลง LocalStorage แล้ว");
     }
 
     function editEmployee(id) {
@@ -1740,251 +2202,187 @@
       const target = appState.employees.find(x => x.id === id);
       appState.employees = appState.employees.filter(x => x.id !== id);
       saveJSON(STORAGE_KEYS.employees, appState.employees);
-      if (supabaseClient && target?.code) await supabaseClient.from("employees").delete().eq("employee_code", target.code);
+      if (supabaseClient && target) {
+        await supabaseClient.from("employees").delete().eq("employee_code", target.code);
+      }
       renderAll();
     }
 
     function resetEmpForm() {
-      ["editEmpInternalId", "empCodeInput", "empNameInput", "empDeptInput", "empStartDateInput", "empResignDateInput"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+      document.getElementById("editEmpInternalId").value = "";
+      document.getElementById("empCodeInput").value = "";
+      document.getElementById("empNameInput").value = "";
+      document.getElementById("empDeptInput").value = "";
+      document.getElementById("empStartDateInput").value = "";
+      document.getElementById("empResignDateInput").value = "";
     }
 
     function renderEmployeesView() {
       const emps = getFilteredEmployees();
       document.getElementById("empMasterCountLabel").textContent = `${emps.length} คน`;
-      document.getElementById("employeesMasterBody").innerHTML = emps.map(emp => `<tr class="hover:bg-slate-50"><td class="py-2 px-3"><div class="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center font-bold text-[10px]">${escHtml(emp.name.slice(0, 2))}</div></td><td class="py-2 px-3 font-mono">${escHtml(emp.code)}</td><td class="py-2 px-3 font-medium">${escHtml(emp.name)}</td><td class="py-2 px-3">${escHtml(emp.site)}</td><td class="py-2 px-3">${escHtml(emp.dept || "-")}</td><td class="py-2 px-3">${escHtml(emp.startDate || "-")}</td><td class="py-2 px-3">${escHtml(emp.resignDate || "-")}</td><td class="py-2 px-3 text-right space-x-2"><button type="button" onclick="editEmployee('${escHtml(emp.id)}')" class="text-blue-600 hover:underline">แก้ไข</button><button type="button" onclick="deleteEmployee('${escHtml(emp.id)}')" class="text-rose-600 hover:underline">ลบ</button></td></tr>`).join("");
+      document.getElementById("employeesMasterBody").innerHTML = emps.map(emp => `
+        <tr class="hover:bg-purple-50/40">
+          <td class="py-2 px-3"><div class="w-7 h-7 rounded-full bg-purple-100 text-purple-800 flex items-center justify-center font-bold text-[10px]">${escHtml(emp.name.slice(0, 2))}</div></td>
+          <td class="py-2 px-3 font-mono">${escHtml(emp.code)}</td>
+          <td class="py-2 px-3 font-medium">${escHtml(emp.name)}</td>
+          <td class="py-2 px-3">${escHtml(emp.site)}</td>
+          <td class="py-2 px-3">${escHtml(emp.dept || "-")}</td>
+          <td class="py-2 px-3">${escHtml(emp.startDate || "-")}</td>
+          <td class="py-2 px-3">${escHtml(emp.resignDate || "-")}</td>
+          <td class="py-2 px-3 text-right space-x-2">
+            <button type="button" onclick="editEmployee('${escHtml(emp.id)}')" class="text-purple-700 hover:underline">แก้ไข</button>
+            <button type="button" onclick="deleteEmployee('${escHtml(emp.id)}')" class="text-rose-600 hover:underline">ลบ</button>
+          </td>
+        </tr>
+      `).join("");
     }
 
     // =========================================================================
-    // 6. SHARED FORM REPOSITORY (INDEXEDDB + SUPABASE STORAGE)
-    // =========================================================================
-    function openFormsDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open("GMTSharedFormsDB", 1);
-        req.onupgradeneeded = e => e.target.result.createObjectStore("files", { keyPath: "id" });
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-    async function saveFileBlobLocal(id, blob) {
-      const db = await openFormsDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction("files", "readwrite");
-        tx.objectStore("files").put({ id, blob });
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-    async function getFileBlobLocal(id) {
-      const db = await openFormsDB();
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction("files", "readonly");
-        const req = tx.objectStore("files").get(id);
-        req.onsuccess = () => resolve(req.result?.blob || null);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    function setFormFolderFilter(folder) {
-      appState.formFolderFilter = folder;
-      ["ALL", "COMMON", "GMT1", "GMT2"].forEach(f => {
-        const btn = document.getElementById("ff-btn-" + f);
-        if (btn) btn.className = f === folder ? "ff-btn px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold" : "ff-btn px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700";
-      });
-      renderSharedFormsView();
-    }
-
-    async function uploadSharedForm(e) {
-      e.preventDefault();
-      const file = document.getElementById("formFileInput").files?.[0];
-      if (!file) return;
-      const id = "form-" + Date.now();
-      const title = document.getElementById("formTitleInput").value.trim();
-      const category = document.getElementById("formCategoryInput").value.trim() || "ทั่วไป";
-      const folder = document.getElementById("formFolderInput").value;
-      const description = document.getElementById("formDescInput").value.trim();
-      const ext = file.name.split(".").pop().toLowerCase();
-      let publicUrl = "";
-
-      await saveFileBlobLocal(id, file);
-      if (supabaseClient) {
-        const storagePath = `${folder}/${id}_${file.name}`;
-        const { error: upErr } = await supabaseClient.storage.from("form-templates").upload(storagePath, file, { upsert: true });
-        if (!upErr) {
-          const { data: pub } = supabaseClient.storage.from("form-templates").getPublicUrl(storagePath);
-          publicUrl = pub?.publicUrl || "";
-        }
-        await supabaseClient.from("shared_forms").upsert([{ id, title, category, folder, file_name: file.name, file_ext: ext, file_size: file.size, mime_type: file.type, public_url: publicUrl, description, uploaded_at: todayISO() }]);
-      }
-
-      appState.sharedForms.unshift({ id, title, category, folder, fileName: file.name, fileExt: ext, mimeType: file.type, publicUrl, description, uploadedAt: todayISO() });
-      saveJSON(STORAGE_KEYS.sharedForms, appState.sharedForms);
-      e.target.reset();
-      renderSharedFormsView();
-      showToast("อัปโหลดแบบฟอร์มขึ้นไดร์ฟกลางเรียบร้อยแล้ว");
-    }
-
-    async function getFormObjectUrl(formItem) {
-      const blob = await getFileBlobLocal(formItem.id);
-      if (blob) return URL.createObjectURL(blob);
-      return formItem.publicUrl || "";
-    }
-
-    async function previewSharedForm(id) {
-      const item = appState.sharedForms.find(x => x.id === id);
-      if (!item) return;
-      const url = await getFormObjectUrl(item);
-      if (!url) { showToast("ไม่พบไฟล์ต้นฉบับสำหรับเปิดดู"); return; }
-      const modal = document.getElementById("formPreviewModal");
-      const body = document.getElementById("previewModalBody");
-      document.getElementById("previewModalTitle").textContent = `${item.title} (${item.fileName})`;
-      document.getElementById("previewModalPrintBtn").onclick = () => printSharedForm(id);
-
-      if (item.fileExt === "pdf") {
-        body.innerHTML = `<iframe src="${url}" class="w-full h-[70vh] rounded-lg border"></iframe>`;
-      } else if (["png", "jpg", "jpeg"].includes(item.fileExt)) {
-        body.innerHTML = `<img src="${url}" class="max-h-[70vh] mx-auto rounded-lg shadow" />`;
-      } else if (["xlsx", "xls", "csv"].includes(item.fileExt) && window.XLSX) {
-        const resp = await fetch(url);
-        const buf = await resp.arrayBuffer();
-        const wb = XLSX.read(buf, { type: "array" });
-        body.innerHTML = `<div class="bg-white p-3 rounded-lg border overflow-auto text-xs">${XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[0]])}</div>`;
-      } else {
-        body.innerHTML = `<div class="p-8 text-center space-y-3"><p class="text-sm text-slate-700">ไฟล์นามสกุล .${escHtml(item.fileExt)} ไม่รองรับการแสดงตัวอย่างในเบราว์เซอร์โดยตรง</p><a href="${url}" download="${escHtml(item.fileName)}" class="inline-block bg-emerald-600 text-white text-xs px-4 py-2 rounded-lg font-semibold">ดาวน์โหลดไฟล์ลงเครื่อง</a></div>`;
-      }
-      modal.classList.remove("hidden");
-    }
-
-    function closeFormPreview() { document.getElementById("formPreviewModal").classList.add("hidden"); }
-
-    async function downloadSharedForm(id) {
-      const item = appState.sharedForms.find(x => x.id === id);
-      if (!item) return;
-      const url = await getFormObjectUrl(item);
-      if (!url) return;
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = item.fileName;
-      a.click();
-    }
-
-    async function printSharedForm(id) {
-      const item = appState.sharedForms.find(x => x.id === id);
-      if (!item) return;
-      const url = await getFormObjectUrl(item);
-      if (!url) return;
-      if (item.fileExt === "pdf" || ["png", "jpg", "jpeg"].includes(item.fileExt)) {
-        const w = window.open(url, "_blank");
-        if (w) setTimeout(() => w.print(), 600);
-      } else {
-        window.print();
-      }
-    }
-
-    async function deleteSharedForm(id) {
-      appState.sharedForms = appState.sharedForms.filter(x => x.id !== id);
-      saveJSON(STORAGE_KEYS.sharedForms, appState.sharedForms);
-      if (supabaseClient) await supabaseClient.from("shared_forms").delete().eq("id", id);
-      renderSharedFormsView();
-      showToast("ลบแบบฟอร์มเรียบร้อยแล้ว");
-    }
-
-    function renderSharedFormsView() {
-      const f = appState.formFolderFilter;
-      const list = appState.sharedForms.filter(x => f === "ALL" || x.folder === f);
-      document.getElementById("sharedFormsCountLabel").textContent = `${list.length} ไฟล์`;
-      document.getElementById("sharedFormsTableBody").innerHTML = list.length
-        ? list.map(item => `<tr class="hover:bg-slate-50">
-            <td class="py-2 px-3 font-semibold">${escHtml(item.folder)}</td>
-            <td class="py-2 px-3 font-bold text-slate-900">${escHtml(item.title)}</td>
-            <td class="py-2 px-3">${escHtml(item.category)}</td>
-            <td class="py-2 px-3 font-mono text-slate-600">${escHtml(item.fileName)}</td>
-            <td class="py-2 px-3">${escHtml(item.description || "-")}</td>
-            <td class="py-2 px-3">${escHtml(item.uploadedAt || "-")}</td>
-            <td class="py-2 px-3 text-right space-x-2">
-              <button type="button" onclick="previewSharedForm('${escHtml(item.id)}')" class="text-indigo-600 hover:underline font-semibold">👁️ เปิดดู</button>
-              <button type="button" onclick="downloadSharedForm('${escHtml(item.id)}')" class="text-emerald-700 hover:underline font-semibold">⬇ โหลด</button>
-              <button type="button" onclick="printSharedForm('${escHtml(item.id)}')" class="text-slate-700 hover:underline font-semibold">🖨️ ปริ้น</button>
-              <button type="button" onclick="deleteSharedForm('${escHtml(item.id)}')" class="text-rose-600 hover:underline">ลบ</button>
-            </td>
-          </tr>`).join("")
-        : `<tr><td colspan="7" class="py-6 text-center text-slate-400">ยังไม่มีไฟล์แบบฟอร์มในโฟลเดอร์นี้</td></tr>`;
-    }
-
-    // =========================================================================
-    // 7. EXPORT & FULL SYNC
+    // 6. EXPORT & SUPABASE SYNC
     // =========================================================================
     function exportSummaryFiles() {
       const range = getOverallRange();
-      const overall = computeOverallData(range.start, range.end, getFilteredEmployees());
+      const emps = getFilteredEmployees();
+      const overall = computeOverallData(range.start, range.end, emps);
+
       const indRows = overall.individuals.map(ind => ({
-        "รหัสพนักงาน": ind.code, "ชื่อ-นามสกุล": ind.name, "แผนก": ind.dept, "ไซต์": ind.site,
-        "วันทำงาน": ind.workdays, "มาสาย (ครั้ง)": ind.late, "% สาย": pct(ind.late, ind.workdays),
-        "ขาด/ไม่สแกน": ind.absent, "% ขาด": pct(ind.absent, ind.workdays),
-        "ลา (วัน)": ind.leave, "% ลา": pct(ind.leave, ind.workdays), "OT รวม (ชม.)": ind.ot
+        "รหัสพนักงาน": ind.code,
+        "ชื่อ-นามสกุล": ind.name,
+        "แผนก": ind.dept,
+        "ไซต์": ind.site,
+        "วันทำงาน": ind.workdays,
+        "มาสาย (ครั้ง)": ind.late,
+        "% สาย": pct(ind.late, ind.workdays),
+        "ขาด/ไม่สแกน": ind.absent,
+        "% ขาด": pct(ind.absent, ind.workdays),
+        "ลา (วัน)": ind.leave,
+        "% ลา": pct(ind.leave, ind.workdays),
+        "OT รวม (ชม.)": ind.ot
       }));
+
       if (window.XLSX) {
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(indRows), "Individual_Summary");
+        const ovSheet = XLSX.utils.json_to_sheet([{
+          "ช่วงวันที่": `${range.start} ถึง ${range.end}`,
+          "ไซต์": appState.selectedSite,
+          "วันทำงานสะสม": overall.totalWorkdays,
+          "มาสายสะสม": overall.totalLate,
+          "% มาสาย": pct(overall.totalLate, overall.totalWorkdays),
+          "ขาดสะสม": overall.totalAbsent,
+          "% ขาด": pct(overall.totalAbsent, overall.totalWorkdays),
+          "ลาสะสม": overall.totalLeave,
+          "% ลา": pct(overall.totalLeave, overall.totalWorkdays),
+          "OT 1.0x": overall.totalOt1_0,
+          "OT 1.5x": overall.totalOt1_5,
+          "OT 3.0x": overall.totalOt3_0
+        }]);
+        const indSheet = XLSX.utils.json_to_sheet(indRows);
+        XLSX.utils.book_append_sheet(wb, ovSheet, "Overall_Summary");
+        XLSX.utils.book_append_sheet(wb, indSheet, "Individual_Summary");
         XLSX.writeFile(wb, `Attendance_Summary_${appState.selectedSite}_${range.start}_to_${range.end}.xlsx`);
       }
+
       const headers = Object.keys(indRows[0] || { "รหัสพนักงาน": "" });
-      const csvLines = [headers.join(","), ...indRows.map(row => headers.map(h => `"${String(row[h] ?? "").replace(/"/g, '""')}"`).join(","))];
-      const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const csvLines = [
+        headers.join(","),
+        ...indRows.map(row => headers.map(h => `"${String(row[h] ?? "").replace(/"/g, '""')}"`).join(","))
+      ];
+      const blob = new Blob(["\ufeff" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = url;
       a.download = `Individual_Summary_${appState.selectedSite}_${range.start}_to_${range.end}.csv`;
       a.click();
+      URL.revokeObjectURL(url);
+
       showToast("ดาวน์โหลดไฟล์สรุป (.xlsx และ .csv) เรียบร้อยแล้ว");
     }
 
     async function syncAllData() {
-      if (!supabaseClient) { renderAll(); showToast("ซิงค์ข้อมูลจาก LocalStorage เรียบร้อยแล้ว"); return; }
+      updateConnectionStatusUI();
+      if (!supabaseClient) {
+        renderAll();
+        showToast("ทำงานผ่าน LocalStorage บนเครื่อง (ยังไม่ได้ใส่ SUPABASE_ANON_KEY ที่ถูกต้อง)");
+        return;
+      }
       try {
-        if (appState.employees.length) await upsertEmployeesToSupabase(appState.employees);
-        const [empRes, scanRes, leaveRes, attRes, formRes] = await Promise.all([
+        const [empRes, scanRes, leaveRes] = await Promise.all([
           supabaseClient.from("employees").select("*"),
           supabaseClient.from("raw_scans").select("*"),
-          supabaseClient.from("leaves").select("*"),
-          supabaseClient.from("attendance_records").select("*"),
-          supabaseClient.from("shared_forms").select("*")
+          supabaseClient.from("leaves").select("*")
         ]);
         if (empRes.error) throw empRes.error;
+        if (scanRes.error) throw scanRes.error;
+        if (leaveRes.error) throw leaveRes.error;
 
         if (empRes.data?.length) {
-          appState.employees = empRes.data.map(e => ({ id: e.id, code: e.employee_code, name: e.full_name, site: e.site, dept: e.department || e.position || "", startDate: e.start_date || "", resignDate: e.resign_date || "", avatar: e.avatar_url || "" }));
+          appState.employees = empRes.data.map(e => ({
+            id: e.id,
+            code: e.employee_code,
+            name: e.full_name,
+            site: e.site,
+            dept: e.department || e.position || "",
+            startDate: e.start_date || "",
+            resignDate: e.resign_date || "",
+            avatar: e.avatar_url || ""
+          }));
           saveJSON(STORAGE_KEYS.employees, appState.employees);
+        } else if (appState.employees.length) {
+          await supabaseClient.from("employees").upsert(
+            appState.employees.map(e => ({
+              employee_code: e.code,
+              full_name: e.name,
+              site: e.site,
+              department: e.dept || "",
+              position: e.dept || "",
+              avatar_url: e.avatar || ""
+            })),
+            { onConflict: "employee_code" }
+          );
         }
-        const empNameMap = new Map(appState.employees.map(e => [e.code, e.name]));
+
         if (scanRes.data?.length) {
-          appState.rawScans = scanRes.data.map(s => ({ id: s.id, code: s.employee_code, name: empNameMap.get(s.employee_code) || s.employee_code, site: s.site, date: s.scan_date, timeIn: s.time_in || "", timeOut: s.time_out || "", source: s.source || "scanner" }));
+          appState.rawScans = scanRes.data.map(s => ({
+            id: s.id,
+            code: s.employee_code,
+            site: s.site,
+            date: s.scan_date,
+            timeIn: s.time_in || "",
+            timeOut: s.time_out || "",
+            source: s.source || "scanner"
+          }));
           saveJSON(STORAGE_KEYS.rawScans, appState.rawScans);
         }
+
         if (leaveRes.data?.length) {
-          appState.leaves = leaveRes.data.map(lv => ({ id: lv.id, code: lv.employee_code, name: empNameMap.get(lv.employee_code) || lv.employee_code, site: lv.site, leaveType: lv.leave_type, startDate: lv.start_date, endDate: lv.end_date, note: lv.note || "" }));
+          appState.leaves = leaveRes.data.map(lv => ({
+            id: lv.id,
+            code: lv.employee_code,
+            site: lv.site,
+            leaveType: lv.leave_type,
+            startDate: lv.start_date,
+            endDate: lv.end_date,
+            note: lv.note || ""
+          }));
           saveJSON(STORAGE_KEYS.leaves, appState.leaves);
         }
-        if (attRes.data?.length) {
-          attRes.data.forEach(a => {
-            appState.overrides[`${a.work_date}_${a.employee_code}`] = { ...(appState.overrides[`${a.work_date}_${a.employee_code}`] || {}), dayType: a.day_type, shift: a.shift, timeIn: a.time_in || "", timeOut: a.time_out || "", breakOt: Number(a.break_ot || 0), preShiftOt: Number(a.pre_shift_ot || 0) };
-          });
-          saveJSON(STORAGE_KEYS.overrides, appState.overrides);
-        }
-        if (formRes.data?.length) {
-          appState.sharedForms = formRes.data.map(f => ({ id: f.id, title: f.title, category: f.category, folder: f.folder, fileName: f.file_name, fileExt: f.file_ext, mimeType: f.mime_type, publicUrl: f.public_url, description: f.description, uploadedAt: f.uploaded_at }));
-          saveJSON(STORAGE_KEYS.sharedForms, appState.sharedForms);
-        }
+
         populateDeptDropdown();
         renderAll();
-        showToast("ซิงค์ข้อมูลทั้งหมดกับ Supabase เรียบร้อยแล้ว");
+        showToast("ซิงค์ข้อมูลกับ Supabase สำเร็จแล้ว");
       } catch (err) {
-        showToast("ซิงค์ไม่สำเร็จ: " + err.message);
+        showToast("ซิงค์กับ Supabase ไม่สำเร็จ (ใช้ข้อมูล LocalStorage ชั่วคราว): " + err.message);
       }
     }
 
     function renderAll() {
       const emps = getFilteredEmployees();
-      document.getElementById("filterResultCount").textContent = `แสดงพนักงาน ${emps.length} คน`;
-      document.getElementById("activeContextLabel").textContent = `ไซต์: ${appState.selectedSite} | วันที่: ${getSelectedDate()}`;
+      const countEl = document.getElementById("filterResultCount");
+      if (countEl) countEl.textContent = `แสดงพนักงาน ${emps.length} คน`;
+
+      const ctxEl = document.getElementById("activeContextLabel");
+      if (ctxEl) ctxEl.textContent = `ไซต์: ${appState.selectedSite} | วันที่: ${getSelectedDate()}`;
+
       populateEmployeeDropdowns();
       renderDashboard();
       renderAllEmployeesView();
@@ -1993,22 +2391,33 @@
       renderCalendarView();
       renderLeavesView();
       renderEmployeesView();
-      renderSharedFormsView();
     }
 
+    // =========================================================================
+    // 7. INITIALIZE
+    // =========================================================================
     (function initApp() {
       const today = todayISO();
-      document.getElementById("selectedDate").value = today;
-      document.getElementById("overallStartDate").value = firstDayOfMonthISO(today);
-      document.getElementById("overallEndDate").value = today;
-      document.getElementById("scanDate").value = today;
-      document.getElementById("leaveStart").value = today;
-      document.getElementById("leaveEnd").value = today;
+      const selDate = document.getElementById("selectedDate");
+      const startDate = document.getElementById("overallStartDate");
+      const endDate = document.getElementById("overallEndDate");
+      const scanDate = document.getElementById("scanDate");
+      const leaveStart = document.getElementById("leaveStart");
+      const leaveEnd = document.getElementById("leaveEnd");
+      const roleSel = document.getElementById("userRoleSelect");
 
-      applySessionUI();
+      if (selDate) selDate.value = today;
+      if (startDate) startDate.value = firstDayOfMonthISO(today);
+      if (endDate) endDate.value = today;
+      if (scanDate) scanDate.value = today;
+      if (leaveStart) leaveStart.value = today;
+      if (leaveEnd) leaveEnd.value = today;
+      if (roleSel) roleSel.value = appState.userRole;
+
+      updateConnectionStatusUI();
+      applyRolePermissions();
       populateDeptDropdown();
       renderAll();
-      if (supabaseClient) syncAllData();
     })();
   </script>
 </body>
