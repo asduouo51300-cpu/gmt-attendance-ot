@@ -184,6 +184,10 @@
           <span>👥</span>
           <span class="sidebar-label truncate">รายชื่อพนักงาน & Import</span>
         </button>
+        <button type="button" onclick="switchTab('forms')" id="nav-forms" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-white/70 text-left transition">
+          <span>🗂️</span>
+          <span class="sidebar-label truncate">ไดร์ฟแบบฟอร์มกลาง</span>
+        </button>
       </nav>
     </div>
 
@@ -442,6 +446,31 @@
               </div>
               <div class="h-80 w-full">
                 <canvas id="periodCombinedChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Full-Width Flexible 31-Day Daily Trend Chart -->
+          <div class="pastel-card p-4 flex flex-col">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-bold text-slate-800">3. กราฟแนวโน้มรายวันแบบยืดหยุ่น (รองรับสูงสุด 31 วัน)</h4>
+                <p class="text-[11px] text-slate-500">แสดงรายวันตามช่วงวันที่ Overall (สูงสุด 31 วัน) · แท่ง = จำนวน ลา / ขาด / มาสาย · เส้น = % ลา / % ขาด / % สาย / % มาปกติ</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <label class="text-slate-500">ช่วงแสดงผล:</label>
+                <select id="dailyTrendWindowSelect" onchange="renderDashboard()" class="border border-purple-200 bg-white rounded-xl px-2.5 py-1 text-xs text-slate-700 focus:outline-none focus:border-purple-400">
+                  <option value="RANGE" selected>ตามช่วง Overall (สูงสุด 31 วัน)</option>
+                  <option value="31">31 วันล่าสุด</option>
+                  <option value="14">14 วันล่าสุด</option>
+                  <option value="7">7 วันล่าสุด</option>
+                </select>
+                <span id="dailyTrendDaysBadge" class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-800 font-semibold">0 วัน</span>
+              </div>
+            </div>
+            <div class="table-scroll overflow-x-auto">
+              <div id="dailyTrendCanvasWrapper" class="h-80 min-w-full">
+                <canvas id="dailyTrend31Chart"></canvas>
               </div>
             </div>
           </div>
@@ -872,6 +901,106 @@
         </div>
       </section>
 
+      <!-- 8. SHARED FORM REPOSITORY VIEW (ไดร์ฟแบบฟอร์มกลาง) -->
+      <section id="view-forms" class="hidden space-y-4">
+        <div class="pastel-card p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-100 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">🗂️ ไดร์ฟแบบฟอร์มกลาง (Shared Form Repository)</h2>
+              <p class="text-xs text-slate-500">พื้นที่จัดเก็บแบบฟอร์มมาตรฐานและเอกสารต้นฉบับ รองรับเปิดพรีวิว ดาวน์โหลด และสั่งปริ้นจากหน้าเว็บได้ทันที (IndexedDB + Supabase Storage)</p>
+            </div>
+            <span id="formStorageBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-purple-100 text-purple-800">0 ไฟล์</span>
+          </div>
+
+          <!-- Folder Tabs -->
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" onclick="setFormFolderFilter('ALL')" id="form-folder-ALL" class="px-3 py-1.5 rounded-xl bg-purple-600 text-white font-semibold transition">📁 ทุกโฟลเดอร์</button>
+            <button type="button" onclick="setFormFolderFilter('SHARED')" id="form-folder-SHARED" class="px-3 py-1.5 rounded-xl bg-purple-50 text-slate-700 hover:bg-purple-100 font-medium transition">📂 โฟลเดอร์กลาง (ทุกไซต์)</button>
+            <button type="button" onclick="setFormFolderFilter('GMT1')" id="form-folder-GMT1" class="px-3 py-1.5 rounded-xl bg-purple-50 text-slate-700 hover:bg-purple-100 font-medium transition">📂 โฟลเดอร์ GMT1</button>
+            <button type="button" onclick="setFormFolderFilter('GMT2')" id="form-folder-GMT2" class="px-3 py-1.5 rounded-xl bg-purple-50 text-slate-700 hover:bg-purple-100 font-medium transition">📂 โฟลเดอร์ GMT2</button>
+          </div>
+
+          <!-- Upload Form -->
+          <form onsubmit="handleUploadSharedForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end bg-purple-50/50 p-3.5 rounded-2xl border border-purple-100">
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">ชื่อแบบฟอร์ม *</label>
+              <input type="text" id="formTitleInput" required placeholder="เช่น ใบคำร้องขอทำ OT / ใบลา" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">โฟลเดอร์จัดเก็บ</label>
+              <select id="formFolderInput" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs">
+                <option value="SHARED">โฟลเดอร์กลาง (ทุกไซต์)</option>
+                <option value="GMT1">โฟลเดอร์ GMT1</option>
+                <option value="GMT2">โฟลเดอร์ GMT2</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">หมวดหมู่</label>
+              <select id="formCategoryInput" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs">
+                <option value="แบบฟอร์มเวลาทำงาน / OT">แบบฟอร์มเวลาทำงาน / OT</option>
+                <option value="แบบฟอร์มการลา">แบบฟอร์มการลา</option>
+                <option value="แบบฟอร์ม HR / สวัสดิการ">แบบฟอร์ม HR / สวัสดิการ</option>
+                <option value="คู่มือ / ประกาศ">คู่มือ / ประกาศ</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">คำอธิบายเพิ่มเติม</label>
+              <input type="text" id="formDescInput" placeholder="รายละเอียดสั้นๆ..." class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">ไฟล์ต้นฉบับ (.pdf, .xlsx, .docx, รูปภาพ) *</label>
+              <input type="file" id="formFileInput" required accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg" class="w-full border border-purple-200 bg-white rounded-xl px-2 py-1.5 text-xs" />
+            </div>
+            <div>
+              <button type="submit" class="w-full bg-emerald-200 hover:bg-emerald-300 text-emerald-950 text-xs py-2 px-3 rounded-xl font-semibold transition">
+                ⬆ อัปโหลดเข้าไดร์ฟ
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Shared Forms Table -->
+        <div class="pastel-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-purple-100 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-800">รายการแบบฟอร์มในไดร์ฟ</h3>
+            <input type="text" id="searchFormInput" oninput="renderSharedFormsView()" placeholder="ค้นหาชื่อแบบฟอร์มหรือหมวดหมู่..." class="border border-purple-200 bg-white rounded-xl px-3 py-1.5 text-xs w-64 focus:outline-none focus:border-purple-400" />
+          </div>
+          <div class="table-scroll overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-purple-50/70 text-slate-700 border-b border-purple-100">
+                <tr>
+                  <th class="py-2.5 px-3">ชื่อแบบฟอร์ม</th>
+                  <th class="py-2.5 px-3">โฟลเดอร์</th>
+                  <th class="py-2.5 px-3">หมวดหมู่</th>
+                  <th class="py-2.5 px-3">ชื่อไฟล์ / ขนาด</th>
+                  <th class="py-2.5 px-3">วันที่อัปโหลด</th>
+                  <th class="py-2.5 px-3 text-right">จัดการ (ดู / โหลด / ปริ้น)</th>
+                </tr>
+              </thead>
+              <tbody id="sharedFormsTableBody" class="divide-y divide-purple-50"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Form Preview Modal -->
+      <div id="formPreviewModal" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-purple-950/40 backdrop-blur-sm">
+        <div class="pastel-card w-full max-w-4xl max-h-[90vh] flex flex-col bg-white overflow-hidden">
+          <div class="px-4 py-3 border-b border-purple-100 flex items-center justify-between gap-2 bg-purple-50/70">
+            <div>
+              <h3 id="previewFormTitle" class="text-sm font-bold text-slate-800">ตัวอย่างเอกสาร</h3>
+              <p id="previewFormMeta" class="text-[11px] text-slate-500"></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="previewDownloadBtn" class="px-3 py-1.5 rounded-xl bg-sky-200 hover:bg-sky-300 text-sky-950 text-xs font-semibold">⬇ ดาวน์โหลด</button>
+              <button type="button" id="previewPrintBtn" class="px-3 py-1.5 rounded-xl bg-purple-200 hover:bg-purple-300 text-purple-950 text-xs font-semibold">🖨️ ปริ้น</button>
+              <button type="button" onclick="closeFormPreviewModal()" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-semibold">✕ ปิด</button>
+            </div>
+          </div>
+          <div id="formPreviewContent" class="p-4 overflow-auto flex-1 bg-slate-50 min-h-[420px]"></div>
+        </div>
+      </div>
+
     </main>
   </div>
 
@@ -1008,7 +1137,7 @@
 
     function switchTab(tabName) {
       appState.activeTab = tabName;
-      const views = ["dashboard", "all-employees", "attendance", "rawscans", "calendar", "leaves", "employees"];
+      const views = ["dashboard", "all-employees", "attendance", "rawscans", "calendar", "leaves", "employees", "forms"];
       views.forEach(v => {
         const el = document.getElementById("view-" + v);
         const nav = document.getElementById("nav-" + v);
@@ -1835,6 +1964,146 @@
       }
     }
 
+      // Chart 3: Flexible Daily Trend up to 31 Days (Full Width)
+      const c3 = document.getElementById("dailyTrend31Chart");
+      const winSel = document.getElementById("dailyTrendWindowSelect")?.value || "RANGE";
+      const rangeObj = getOverallRange();
+      let trendDatesData = [];
+
+      if (winSel === "RANGE") {
+        const rangeOverall = computeOverallData(rangeObj.start, rangeObj.end, baseEmps);
+        trendDatesData = rangeOverall.dailyTrend.slice(-31);
+      } else {
+        const daysNum = Number(winSel) || 31;
+        const endD = new Date(dateStr + "T00:00:00");
+        const startD = new Date(endD);
+        startD.setDate(startD.getDate() - (daysNum - 1));
+        const off = startD.getTimezoneOffset() * 60000;
+        const startIso = new Date(startD.getTime() - off).toISOString().slice(0, 10);
+        const winOverall = computeOverallData(startIso, dateStr, baseEmps);
+        trendDatesData = winOverall.dailyTrend.slice(-31);
+      }
+
+      const daysBadge = document.getElementById("dailyTrendDaysBadge");
+      if (daysBadge) daysBadge.textContent = `${trendDatesData.length} วัน`;
+
+      const canvasWrapper = document.getElementById("dailyTrendCanvasWrapper");
+      if (canvasWrapper) {
+        canvasWrapper.style.minWidth = trendDatesData.length > 16 ? `${trendDatesData.length * 44}px` : "100%";
+      }
+
+      if (c3) {
+        appState.charts.daily31 = new Chart(c3, {
+          type: "bar",
+          data: {
+            labels: trendDatesData.map(t => t.date.slice(5)),
+            datasets: [
+              {
+                type: "bar",
+                label: "ลางาน (วัน)",
+                data: trendDatesData.map(t => t.leave),
+                backgroundColor: "#c4b5fd",
+                borderColor: "#8b5cf6",
+                borderWidth: 1,
+                borderRadius: 5,
+                yAxisID: "y"
+              },
+              {
+                type: "bar",
+                label: "ขาด/ไม่สแกน (วัน)",
+                data: trendDatesData.map(t => t.absent),
+                backgroundColor: "#fecdd3",
+                borderColor: "#f43f5e",
+                borderWidth: 1,
+                borderRadius: 5,
+                yAxisID: "y"
+              },
+              {
+                type: "bar",
+                label: "มาสาย (ครั้ง)",
+                data: trendDatesData.map(t => t.late),
+                backgroundColor: "#fed7aa",
+                borderColor: "#fb923c",
+                borderWidth: 1,
+                borderRadius: 5,
+                yAxisID: "y"
+              },
+              {
+                type: "line",
+                label: "% ลางาน",
+                data: trendDatesData.map(t => pct(t.leave, t.workdays)),
+                borderColor: "#7c3aed",
+                backgroundColor: "#ffffff",
+                borderWidth: 2,
+                pointRadius: 3.5,
+                tension: 0.25,
+                yAxisID: "y1"
+              },
+              {
+                type: "line",
+                label: "% ขาดงาน",
+                data: trendDatesData.map(t => pct(t.absent, t.workdays)),
+                borderColor: "#e11d48",
+                backgroundColor: "#ffffff",
+                borderWidth: 2,
+                pointRadius: 3.5,
+                tension: 0.25,
+                yAxisID: "y1"
+              },
+              {
+                type: "line",
+                label: "% มาสาย",
+                data: trendDatesData.map(t => pct(t.late, t.workdays)),
+                borderColor: "#ea580c",
+                backgroundColor: "#ffffff",
+                borderWidth: 2,
+                pointRadius: 3.5,
+                tension: 0.25,
+                yAxisID: "y1"
+              },
+              {
+                type: "line",
+                label: "% มาปกติ",
+                data: trendDatesData.map(t => pct(Math.max(0, t.present - t.late), t.workdays)),
+                borderColor: "#059669",
+                backgroundColor: "#ffffff",
+                borderWidth: 2,
+                borderDash: [4, 3],
+                pointRadius: 3.5,
+                tension: 0.25,
+                yAxisID: "y1"
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: { position: "bottom", labels: { boxWidth: 11, font: { size: 10.5 } } }
+            },
+            scales: {
+              x: { ticks: { maxRotation: 45, minRotation: 0, font: { size: 10 } } },
+              y: {
+                beginAtZero: true,
+                position: "left",
+                ticks: { precision: 0 },
+                title: { display: true, text: "จำนวน (วัน / ครั้ง)", font: { size: 10 } }
+              },
+              y1: {
+                beginAtZero: true,
+                max: 100,
+                position: "right",
+                grid: { drawOnChartArea: false },
+                ticks: { callback: v => v + "%" },
+                title: { display: true, text: "อัตราส่วน (%)", font: { size: 10 } }
+              }
+            }
+          }
+        });
+      }
+    }
+
     // =========================================================================
     // 5. VIEWS & CRUD ACTIONS
     // =========================================================================
@@ -2552,6 +2821,319 @@
       renderCalendarView();
       renderLeavesView();
       renderEmployeesView();
+      renderSharedFormsView();
+    }
+
+    // =========================================================================
+    // 6.5 SHARED FORM REPOSITORY (IndexedDB + Supabase Storage)
+    // =========================================================================
+    const FORMS_META_KEY = "gmt_att_shared_forms_v1";
+    const FORMS_IDB_NAME = "GMT_SharedForms_DB";
+    const FORMS_IDB_STORE = "form_files";
+
+    appState.sharedForms = loadJSON(FORMS_META_KEY, []);
+    appState.formFolderFilter = "ALL";
+
+    function openFormsIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error("IndexedDB not supported"));
+        const req = indexedDB.open(FORMS_IDB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(FORMS_IDB_STORE)) {
+            db.createObjectStore(FORMS_IDB_STORE, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveFormBlobIDB(id, blob, fileName, mimeType) {
+      const db = await openFormsIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(FORMS_IDB_STORE, "readwrite");
+        tx.objectStore(FORMS_IDB_STORE).put({ id, blob, fileName, mimeType });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getFormBlobIDB(id) {
+      const db = await openFormsIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(FORMS_IDB_STORE, "readonly");
+        const req = tx.objectStore(FORMS_IDB_STORE).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteFormBlobIDB(id) {
+      try {
+        const db = await openFormsIDB();
+        const tx = db.transaction(FORMS_IDB_STORE, "readwrite");
+        tx.objectStore(FORMS_IDB_STORE).delete(id);
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    function setFormFolderFilter(folder) {
+      appState.formFolderFilter = folder;
+      ["ALL", "SHARED", "GMT1", "GMT2"].forEach(f => {
+        const btn = document.getElementById("form-folder-" + f);
+        if (!btn) return;
+        btn.className = f === folder
+          ? "px-3 py-1.5 rounded-xl bg-purple-600 text-white font-semibold transition"
+          : "px-3 py-1.5 rounded-xl bg-purple-50 text-slate-700 hover:bg-purple-100 font-medium transition";
+      });
+      renderSharedFormsView();
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return "0 B";
+      const k = 1024;
+      const sizes = ["B", "KB", "MB", "GB"];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+    }
+
+    async function handleUploadSharedForm(e) {
+      e.preventDefault();
+      const title = document.getElementById("formTitleInput").value.trim();
+      const folder = document.getElementById("formFolderInput").value;
+      const category = document.getElementById("formCategoryInput").value;
+      const desc = document.getElementById("formDescInput").value.trim();
+      const fileInput = document.getElementById("formFileInput");
+      const file = fileInput.files?.[0];
+      if (!title || !file) return;
+
+      const id = "form-" + Date.now();
+      const uploadedAt = new Date().toISOString().slice(0, 10);
+      let publicUrl = "";
+      let storagePath = "";
+
+      try {
+        await saveFormBlobIDB(id, file, file.name, file.type);
+      } catch (err) {
+        console.warn("IDB save error:", err);
+      }
+
+      if (supabaseClient) {
+        try {
+          const ext = file.name.split(".").pop();
+          storagePath = `${folder}/${id}.${ext}`;
+          const { error: upErr } = await supabaseClient.storage
+            .from("form-templates")
+            .upload(storagePath, file, { upsert: true });
+          if (!upErr) {
+            const { data: urlData } = supabaseClient.storage
+              .from("form-templates")
+              .getPublicUrl(storagePath);
+            publicUrl = urlData?.publicUrl || "";
+          }
+          await supabaseClient.from("shared_forms").insert({
+            title,
+            folder,
+            category,
+            description: desc,
+            file_name: file.name,
+            file_size: file.size,
+            mime_type: file.type,
+            storage_path: storagePath,
+            file_url: publicUrl
+          });
+        } catch (sbErr) {
+          console.warn("Supabase form upload skipped:", sbErr);
+        }
+      }
+
+      appState.sharedForms.unshift({
+        id,
+        title,
+        folder,
+        category,
+        desc,
+        fileName: file.name,
+        fileSize: file.size,
+        mimeType: file.type,
+        uploadedAt,
+        publicUrl
+      });
+      saveJSON(FORMS_META_KEY, appState.sharedForms);
+
+      document.getElementById("formTitleInput").value = "";
+      document.getElementById("formDescInput").value = "";
+      fileInput.value = "";
+      renderSharedFormsView();
+      showToast("อัปโหลดแบบฟอร์มเข้าไดร์ฟกลางเรียบร้อยแล้ว");
+    }
+
+    async function resolveFormBlobOrUrl(item) {
+      const idbRec = await getFormBlobIDB(item.id).catch(() => null);
+      if (idbRec && idbRec.blob) {
+        return { blob: idbRec.blob, url: URL.createObjectURL(idbRec.blob), isObjectUrl: true };
+      }
+      if (item.publicUrl) {
+        return { blob: null, url: item.publicUrl, isObjectUrl: false };
+      }
+      return null;
+    }
+
+    async function previewSharedForm(id) {
+      const item = appState.sharedForms.find(x => x.id === id);
+      if (!item) return;
+      const resolved = await resolveFormBlobOrUrl(item);
+      if (!resolved) {
+        showToast("ไม่พบไฟล์ต้นฉบับในเครื่อง กรุณาซิงค์หรืออัปโหลดใหม่");
+        return;
+      }
+
+      const modal = document.getElementById("formPreviewModal");
+      const content = document.getElementById("formPreviewContent");
+      document.getElementById("previewFormTitle").textContent = item.title;
+      document.getElementById("previewFormMeta").textContent = `${item.fileName} (${formatBytes(item.fileSize)}) · โฟลเดอร์: ${item.folder}`;
+
+      document.getElementById("previewDownloadBtn").onclick = () => downloadSharedForm(id);
+      document.getElementById("previewPrintBtn").onclick = () => printSharedForm(id);
+
+      const lower = item.fileName.toLowerCase();
+      if (lower.endsWith(".pdf")) {
+        content.innerHTML = `<iframe src="${resolved.url}" class="w-full h-[65vh] rounded-xl border border-purple-200 bg-white"></iframe>`;
+      } else if (/\.(png|jpg|jpeg|gif|webp)$/.test(lower)) {
+        content.innerHTML = `<div class="flex justify-center"><img src="${resolved.url}" alt="${escHtml(item.title)}" class="max-h-[65vh] rounded-xl shadow" /></div>`;
+      } else if (/\.(xlsx|xls|csv)$/.test(lower) && resolved.blob && window.XLSX) {
+        const buf = await resolved.blob.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const htmlTable = XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[0]]);
+        content.innerHTML = `<div class="bg-white p-4 rounded-xl border border-purple-100 overflow-auto text-xs prose max-w-none">${htmlTable}</div>`;
+      } else {
+        content.innerHTML = `
+          <div class="p-8 text-center space-y-3">
+            <div class="text-4xl">📄</div>
+            <div class="text-sm font-bold text-slate-800">${escHtml(item.fileName)}</div>
+            <p class="text-xs text-slate-500">ไฟล์สกุลนี้ไม่รองรับการแสดงตัวอย่างในหน้าเว็บโดยตรง กรุณากดปุ่ม "⬇ ดาวน์โหลด" ด้านบนเพื่อเปิดไฟล์</p>
+          </div>`;
+      }
+
+      modal.classList.remove("hidden");
+      modal.style.display = "flex";
+    }
+
+    function closeFormPreviewModal() {
+      const modal = document.getElementById("formPreviewModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.style.display = "none";
+      }
+    }
+
+    async function downloadSharedForm(id) {
+      const item = appState.sharedForms.find(x => x.id === id);
+      if (!item) return;
+      const resolved = await resolveFormBlobOrUrl(item);
+      if (!resolved) {
+        showToast("ไม่พบไฟล์สำหรับดาวน์โหลด");
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = resolved.url;
+      a.download = item.fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (resolved.isObjectUrl) setTimeout(() => URL.revokeObjectURL(resolved.url), 5000);
+    }
+
+    async function printSharedForm(id) {
+      const item = appState.sharedForms.find(x => x.id === id);
+      if (!item) return;
+      const resolved = await resolveFormBlobOrUrl(item);
+      if (!resolved) {
+        showToast("ไม่พบไฟล์สำหรับสั่งพิมพ์");
+        return;
+      }
+      const lower = item.fileName.toLowerCase();
+      if (lower.endsWith(".pdf") || /\.(png|jpg|jpeg)$/.test(lower)) {
+        const win = window.open(resolved.url, "_blank");
+        if (win) {
+          win.addEventListener("load", () => {
+            win.focus();
+            win.print();
+          });
+        }
+      } else if (/\.(xlsx|xls|csv)$/.test(lower) && resolved.blob && window.XLSX) {
+        const buf = await resolved.blob.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const htmlTable = XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[0]]);
+        const win = window.open("", "_blank");
+        if (win) {
+          win.document.write(`<html><head><title>${escHtml(item.title)}</title><style>table{border-collapse:collapse;width:100%;font-family:sans-serif;font-size:12px;}td,th{border:1px solid #ccc;padding:4px 6px;}</style></head><body><h3>${escHtml(item.title)}</h3>${htmlTable}</body></html>`);
+          win.document.close();
+          win.focus();
+          win.print();
+        }
+      } else {
+        showToast("ไฟล์ประเภทนี้แนะนำให้ดาวน์โหลดแล้วสั่งพิมพ์จากโปรแกรมต้นฉบับครับ");
+        downloadSharedForm(id);
+      }
+    }
+
+    async function deleteSharedForm(id) {
+      appState.sharedForms = appState.sharedForms.filter(x => x.id !== id);
+      saveJSON(FORMS_META_KEY, appState.sharedForms);
+      await deleteFormBlobIDB(id);
+      renderSharedFormsView();
+      showToast("ลบแบบฟอร์มออกจากไดร์ฟแล้ว");
+    }
+
+    function renderSharedFormsView() {
+      const tbody = document.getElementById("sharedFormsTableBody");
+      const badge = document.getElementById("formStorageBadge");
+      if (!tbody) return;
+
+      const folderFilter = appState.formFolderFilter || "ALL";
+      const lockedSite = getAllowedSiteForRole();
+      const q = (document.getElementById("searchFormInput")?.value || "").trim().toLowerCase();
+
+      const filtered = appState.sharedForms.filter(item => {
+        if (lockedSite && item.folder !== "SHARED" && item.folder !== lockedSite) return false;
+        if (folderFilter !== "ALL" && item.folder !== folderFilter) return false;
+        if (q) {
+          const hay = `${item.title} ${item.category} ${item.fileName} ${item.desc || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (badge) badge.textContent = `${filtered.length} ไฟล์`;
+
+      const folderLabel = f => f === "SHARED" ? "📂 โฟลเดอร์กลาง" : (f === "GMT1" ? "📂 GMT1" : "📂 GMT2");
+
+      tbody.innerHTML = filtered.length
+        ? filtered.map(item => `
+          <tr class="hover:bg-purple-50/40">
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-800">${escHtml(item.title)}</div>
+              ${item.desc ? `<div class="text-[11px] text-slate-500">${escHtml(item.desc)}</div>` : ""}
+            </td>
+            <td class="py-2.5 px-3 font-medium text-purple-800">${folderLabel(item.folder)}</td>
+            <td class="py-2.5 px-3">${escHtml(item.category)}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-mono text-[11px]">${escHtml(item.fileName)}</div>
+              <div class="text-[10px] text-slate-400">${formatBytes(item.fileSize)}</div>
+            </td>
+            <td class="py-2.5 px-3">${escHtml(item.uploadedAt || "-")}</td>
+            <td class="py-2.5 px-3 text-right space-x-1.5 whitespace-nowrap">
+              <button type="button" onclick="previewSharedForm('${escHtml(item.id)}')" class="px-2 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 font-medium">👁️ เปิดดู</button>
+              <button type="button" onclick="downloadSharedForm('${escHtml(item.id)}')" class="px-2 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 font-medium">⬇ โหลด</button>
+              <button type="button" onclick="printSharedForm('${escHtml(item.id)}')" class="px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-medium">🖨️ ปริ้น</button>
+              <button type="button" onclick="deleteSharedForm('${escHtml(item.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium">ลบ</button>
+            </td>
+          </tr>
+        `).join("")
+        : `<tr><td colspan="6" class="py-6 text-center text-slate-400">ยังไม่มีแบบฟอร์มในโฟลเดอร์นี้ — สามารถอัปโหลดไฟล์แบบฟอร์มใหม่ด้านบนได้เลย</td></tr>`;
     }
 
     // =========================================================================
