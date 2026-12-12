@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%23c4b5fd%22/><text x=%2250%22 y=%2265%22 font-size=%2242%22 font-weight=%22bold%22 text-anchor=%22middle%22 fill=%22%233b0764%22>AT</text></svg>" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%25%27 stop-color=%27%236366f1%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%230284c7%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%27100%27 height=%27100%27 rx=%2724%27 fill=%27url(%23g)%27/%3E%3Crect x=%2724%27 y=%2752%27 width=%2712%27 height=%2724%27 rx=%274%27 fill=%27%23ffffff%27/%3E%3Crect x=%2744%27 y=%2738%27 width=%2712%27 height=%2738%27 rx=%274%27 fill=%27%23bbf7d0%27/%3E%3Crect x=%2764%27 y=%2724%27 width=%2712%27 height=%2752%27 rx=%274%27 fill=%27%23fde68a%27/%3E%3C/svg%3E" />
   <title>Attendance & OT Management System (GMT1 & GMT2) — Pastel Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -60,71 +60,57 @@
     #sidebar.collapsed .sidebar-label {
       display: none;
     }
-    @media print {
-      body * {
-        visibility: hidden;
-      }
-      #printArea, #printArea * {
-        visibility: visible;
-      }
-      #printArea {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        background: #ffffff !important;
-        padding: 16px;
-        box-shadow: none !important;
-        border: none !important;
-      }
-      .no-print {
-        display: none !important;
-      }
-    }
   </style>
 </head>
 <body class="min-h-screen flex text-slate-700">
 
-  <!-- LOGIN OVERLAY SCREEN (ID + PASSWORD) -->
-  <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-purple-100 via-sky-50 to-emerald-100 p-4">
-    <div class="w-full max-w-md bg-white/95 backdrop-blur rounded-3xl shadow-2xl border border-purple-200 p-6 sm:p-8 space-y-5">
-      <div class="text-center space-y-2">
-        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-purple-300 to-sky-200 text-purple-950 font-extrabold text-xl flex items-center justify-center shadow-sm">
-          AT
+  <!-- Pastel Login Screen Modal -->
+  <div id="loginModal" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-purple-950/35 backdrop-blur-sm">
+    <div class="pastel-card w-full max-w-md p-6 space-y-5 bg-white/95">
+      <div class="flex items-center gap-3 border-b border-purple-100 pb-4">
+        <div class="w-12 h-11 rounded-xl bg-white border border-purple-200 flex items-center justify-center p-1 shadow-sm shrink-0 overflow-hidden">
+          <img src="data:image/png;base64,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" alt="Company Logo" class="w-full h-full object-contain" />
         </div>
-        <h1 class="text-xl font-bold text-slate-800">GMT Attendance & OT System</h1>
-        <p class="text-xs text-slate-500">เข้าสู่ระบบด้วย User ID และรหัสผ่านตามสิทธิ์ไซต์งาน (GMT1 / GMT2)</p>
+        <div>
+          <h2 class="text-base font-bold text-slate-800">เข้าสู่ระบบ GMT Attendance</h2>
+          <p class="text-xs text-slate-500">เลือกบัญชีเริ่มต้นหรือกรอกรหัสผ่านเพื่อเข้าใช้งานระบบ</p>
+        </div>
       </div>
 
-      <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+      <form onsubmit="handleLoginSubmit(event)" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผู้ใช้งาน (User ID)</label>
-          <input type="text" id="loginUserId" required autocomplete="username" placeholder="เช่น admin, gmt1, gmt2" class="w-full border border-purple-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-purple-500" />
+          <label class="block text-xs font-medium text-slate-600 mb-1">บัญชีผู้ใช้งาน (Username)</label>
+          <input type="text" id="loginUsernameInput" required list="defaultLoginAccountsList" placeholder="เช่น admin, gmt1, gmt2" class="w-full border border-purple-200 bg-white rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-purple-400" />
+          <datalist id="defaultLoginAccountsList">
+            <option value="admin"></option>
+            <option value="gmt1"></option>
+            <option value="gmt2"></option>
+          </datalist>
         </div>
+
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน (Password)</label>
-          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="กรอกรหัสผ่าน" class="w-full border border-purple-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-purple-500" />
+          <label class="block text-xs font-medium text-slate-600 mb-1">รหัสผ่าน (Password)</label>
+          <input type="password" id="loginPasswordInput" required placeholder="กรอกรหัสผ่าน" class="w-full border border-purple-200 bg-white rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-purple-400" />
         </div>
+
         <div id="loginErrorMsg" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
-        <button type="submit" class="w-full bg-gradient-to-r from-purple-500 to-sky-500 hover:from-purple-600 hover:to-sky-600 text-white font-bold py-2.5 rounded-xl text-sm shadow-md transition">
-          เข้าสู่ระบบ (Login)
+
+        <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold py-2.5 rounded-xl shadow-sm transition">
+          เข้าสู่ระบบ
         </button>
       </form>
 
-      <div class="bg-purple-50/80 border border-purple-100 rounded-2xl p-3.5 text-xs space-y-1.5">
-        <div class="font-bold text-purple-900">บัญชีตัวอย่างสำหรับเข้าใช้งาน (คลิกเพื่อกรอกอัตโนมัติ):</div>
-        <div class="grid grid-cols-1 gap-1.5">
-          <button type="button" onclick="fillDemoLogin('admin','admin123')" class="flex items-center justify-between bg-white hover:bg-purple-100/70 border border-purple-200 rounded-xl px-3 py-1.5 text-left transition">
-            <span><strong class="text-purple-800">admin</strong> / admin123</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Admin (ทุกไซต์)</span>
+      <div class="bg-purple-50/80 border border-purple-100 rounded-xl p-3 space-y-2">
+        <div class="text-[11px] font-semibold text-purple-900">บัญชีเริ่มต้น (คลิกเพื่อกรอกอัตโนมัติ):</div>
+        <div class="flex flex-wrap gap-1.5 text-[11px]">
+          <button type="button" onclick="fillDefaultAccount('admin', 'admin123')" class="px-2.5 py-1 rounded-lg bg-purple-200/80 hover:bg-purple-300 text-purple-950 font-medium transition">
+            Admin (admin / admin123)
           </button>
-          <button type="button" onclick="fillDemoLogin('gmt1','gmt1123')" class="flex items-center justify-between bg-white hover:bg-purple-100/70 border border-purple-200 rounded-xl px-3 py-1.5 text-left transition">
-            <span><strong class="text-sky-800">gmt1</strong> / gmt1123</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-semibold">User GMT1 เท่านั้น</span>
+          <button type="button" onclick="fillDefaultAccount('gmt1', 'gmt1123')" class="px-2.5 py-1 rounded-lg bg-sky-200/80 hover:bg-sky-300 text-sky-950 font-medium transition">
+            GMT1 (gmt1 / gmt1123)
           </button>
-          <button type="button" onclick="fillDemoLogin('gmt2','gmt2123')" class="flex items-center justify-between bg-white hover:bg-purple-100/70 border border-purple-200 rounded-xl px-3 py-1.5 text-left transition">
-            <span><strong class="text-amber-800">gmt2</strong> / gmt2123</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">User GMT2 เท่านั้น</span>
+          <button type="button" onclick="fillDefaultAccount('gmt2', 'gmt2123')" class="px-2.5 py-1 rounded-lg bg-emerald-200/80 hover:bg-emerald-300 text-emerald-950 font-medium transition">
+            GMT2 (gmt2 / gmt2123)
           </button>
         </div>
       </div>
@@ -132,12 +118,12 @@
   </div>
 
   <!-- Pastel Collapsible Sidebar -->
-  <aside id="sidebar" class="w-64 pastel-sidebar text-slate-700 flex flex-col justify-between transition-all duration-200 shrink-0 min-h-screen sticky top-0 z-30 no-print">
+  <aside id="sidebar" class="w-64 pastel-sidebar text-slate-700 flex flex-col justify-between transition-all duration-200 shrink-0 min-h-screen sticky top-0 z-30">
     <div>
       <div class="p-4 flex items-center justify-between border-b border-purple-100">
         <div class="flex items-center gap-2.5 overflow-hidden">
-          <div class="w-9 h-9 rounded-xl bg-purple-200 text-purple-900 font-extrabold flex items-center justify-center shrink-0 shadow-sm">
-            AT
+          <div class="w-10 h-9 rounded-xl bg-white border border-purple-200 flex items-center justify-center p-1 shrink-0 shadow-sm overflow-hidden">
+            <img src="data:image/png;base64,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" alt="Company Logo" class="w-full h-full object-contain" />
           </div>
           <div class="sidebar-label truncate">
             <div class="text-sm font-bold text-slate-800 leading-tight">GMT Attendance</div>
@@ -149,22 +135,23 @@
         </button>
       </div>
 
-      <!-- Locked Role & Site Display (Dropdown Removed / Locked by Login) -->
+      <!-- Role & Site Lock -->
       <div class="p-3 border-b border-purple-100 space-y-2 sidebar-label">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-medium text-slate-500">บัญชีผู้ใช้งาน (ล็อกสิทธิ์ตาม ID)</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold">🔒 Locked</span>
-        </div>
-        <div class="bg-white/90 border border-purple-200 rounded-xl px-2.5 py-2 text-xs space-y-1">
-          <div class="font-bold text-slate-800" id="loggedUserDisplayName">-</div>
-          <div class="text-[11px] text-slate-500 font-mono" id="loggedUserIdLabel">ID: -</div>
-        </div>
+        <label class="block text-[11px] font-medium text-slate-500">สิทธิ์ผู้ใช้งาน (Role & Site Lock)</label>
+        <select id="userRoleSelect" onchange="onRoleOrSiteChanged()" class="w-full bg-white/90 border border-purple-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-purple-400">
+          <option value="ADMIN_ALL">Admin / HR (ดูได้ทุกไซต์)</option>
+          <option value="USER_GMT1">User GMT1 (ล็อกเฉพาะ GMT1)</option>
+          <option value="USER_GMT2">User GMT2 (ล็อกเฉพาะ GMT2)</option>
+        </select>
         <div id="permissionBadge" class="text-[11px] px-2.5 py-1.5 rounded-xl bg-emerald-100/80 text-emerald-800 border border-emerald-200 font-medium">
           สิทธิ์ปัจจุบัน: เข้าถึงได้ทุกไซต์
         </div>
-        <button type="button" onclick="logoutUser()" class="w-full bg-rose-100 hover:bg-rose-200 text-rose-900 text-xs py-1.5 rounded-xl font-semibold transition">
-          ออกจากระบบ / สลับบัญชี
-        </button>
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <span id="currentUserLabel" class="text-[11px] text-purple-800 font-medium truncate">ผู้ใช้: -</span>
+          <button type="button" onclick="logoutUser()" class="text-[11px] px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-semibold transition shrink-0">
+            ออกจากระบบ
+          </button>
+        </div>
       </div>
 
       <!-- Navigation -->
@@ -193,13 +180,13 @@
           <span>🗓️</span>
           <span class="sidebar-label truncate">จัดการวันลา</span>
         </button>
-        <button type="button" onclick="switchTab('forms-archive')" id="nav-forms-archive" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-white/70 text-left transition">
-          <span>🗂️</span>
-          <span class="sidebar-label truncate">จัดเก็บแบบฟอร์ม & พิมพ์เอกสาร</span>
-        </button>
         <button type="button" onclick="switchTab('employees')" id="nav-employees" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-white/70 text-left transition">
           <span>👥</span>
           <span class="sidebar-label truncate">รายชื่อพนักงาน & Import</span>
+        </button>
+        <button type="button" onclick="switchTab('forms')" id="nav-forms" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-white/70 text-left transition">
+          <span>🗂️</span>
+          <span class="sidebar-label truncate">ไดร์ฟแบบฟอร์มกลาง</span>
         </button>
       </nav>
     </div>
@@ -214,7 +201,7 @@
   <div class="flex-1 flex flex-col min-w-0">
 
     <!-- Top Filter & Sync Bar -->
-    <header class="bg-white/85 backdrop-blur border-b border-purple-100 sticky top-0 z-20 no-print">
+    <header class="bg-white/85 backdrop-blur border-b border-purple-100 sticky top-0 z-20">
       <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex items-center bg-purple-50/90 rounded-xl p-1 text-xs border border-purple-100">
@@ -256,7 +243,7 @@
     <main class="p-4 space-y-6 flex-1">
 
       <!-- Search & Filter Bar -->
-      <div id="globalFilterBar" class="pastel-card p-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
+      <div class="pastel-card p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
           <input
             type="text"
@@ -431,39 +418,51 @@
           </div>
         </div>
 
-        <!-- PASTEL EXECUTIVE CHARTS (Stacked Vertically to Support Full 31-Day Width) -->
+        <!-- PASTEL EXECUTIVE CHARTS (1. Leave by Position + 2. Unified Daily/Weekly/Monthly Count & % Chart) -->
         <div class="space-y-4">
           <div class="bg-gradient-to-r from-purple-200 via-pink-100 to-sky-200 text-slate-800 px-4 py-3 rounded-2xl border border-purple-200 flex flex-wrap items-center justify-between gap-2 shadow-sm">
             <div class="flex items-center gap-2">
               <span class="px-2.5 py-0.5 rounded-full bg-white/90 text-purple-800 font-extrabold text-xs border border-purple-200">PASTEL CHARTS</span>
               <h3 id="execChartHeaderTitle" class="text-sm font-bold tracking-wide">COMBINED (GMT1 + GMT2)</h3>
             </div>
-            <span class="text-[11px] text-slate-600 font-medium">กราฟตามตำแหน่ง + กราฟสรุปรายวันและอัตรา % ตามช่วงเวลา Overall (รองรับสูงสุด 31 วันเต็มหน้าจอ)</span>
+            <span class="text-[11px] text-slate-600 font-medium">กราฟตามตำแหน่ง + กราฟรวมรายวัน / สัปดาห์ / เดือน พร้อมอัตรา %</span>
           </div>
 
-          <!-- Chart 1: Leave by Position -->
-          <div class="pastel-card p-4 flex flex-col">
-            <div class="mb-2">
-              <h4 class="text-sm font-bold text-slate-800">1. กราฟการลารวมรายวันตามตำแหน่ง</h4>
-              <p class="text-[11px] text-slate-500">Leave by Position (แท่งพาสเทล = วันลาสะสม · เส้น = % ลาสะสมแกนขวา)</p>
-            </div>
-            <div class="h-72 w-full">
-              <canvas id="leaveByPositionChart"></canvas>
-            </div>
-          </div>
-
-          <!-- Chart 2: Daily Summary + % Rate across Overall Period (Moved down & full width for 31 days) -->
-          <div class="pastel-card p-4 flex flex-col">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <div>
-                <h4 class="text-sm font-bold text-slate-800">2. กราฟสรุปรายวันและอัตรา % ตามช่วงเวลา ช่วง Overall (รองรับ 31 วัน)</h4>
-                <p class="text-[11px] text-slate-500">แสดงรายวันตลอดช่วง Overall ที่เลือก — แกนซ้าย: จำนวนรายวัน (ลา / ขาด / สาย) · แกนขวา: อัตรา % (% ลา / % ขาด / % สาย / % มาปกติ)</p>
+          <div class="grid grid-cols-1 gap-4">
+            <div class="pastel-card p-4 flex flex-col">
+              <div class="mb-2">
+                <h4 class="text-sm font-bold text-slate-800">1. กราฟการลารวมรายวันตามตำแหน่ง</h4>
+                <p class="text-[11px] text-slate-500">Leave by Position (แท่งพาสเทล = วันลาสะสม · เส้น = % ลาสะสมแกนขวา)</p>
               </div>
-              <span id="dailyChartRangeTag" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800"></span>
+              <div class="h-80 w-full">
+                <canvas id="leaveByPositionChart"></canvas>
+              </div>
+            </div>
+
+            
+          </div>
+
+          <!-- Full-Width Flexible 31-Day Daily Trend Chart -->
+          <div class="pastel-card p-4 flex flex-col">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-bold text-slate-800">3. กราฟแนวโน้มรายวันแบบยืดหยุ่น (รองรับสูงสุด 31 วัน)</h4>
+                <p class="text-[11px] text-slate-500">แสดงรายวันตามช่วงวันที่ Overall (สูงสุด 31 วัน) · แท่ง = จำนวน ลา / ขาด / มาสาย · เส้น = % ลา / % ขาด / % สาย / % มาปกติ</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <label class="text-slate-500">ช่วงแสดงผล:</label>
+                <select id="dailyTrendWindowSelect" onchange="renderDashboard()" class="border border-purple-200 bg-white rounded-xl px-2.5 py-1 text-xs text-slate-700 focus:outline-none focus:border-purple-400">
+                  <option value="RANGE" selected>ตามช่วง Overall (สูงสุด 31 วัน)</option>
+                  <option value="31">31 วันล่าสุด</option>
+                  <option value="14">14 วันล่าสุด</option>
+                  <option value="7">7 วันล่าสุด</option>
+                </select>
+                <span id="dailyTrendDaysBadge" class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-800 font-semibold">0 วัน</span>
+              </div>
             </div>
             <div class="table-scroll overflow-x-auto">
-              <div id="dailyChartCanvasWrapper" class="h-80 min-w-[760px] w-full">
-                <canvas id="periodCombinedChart"></canvas>
+              <div id="dailyTrendCanvasWrapper" class="h-80 min-w-full">
+                <canvas id="dailyTrend31Chart"></canvas>
               </div>
             </div>
           </div>
@@ -791,175 +790,7 @@
         </div>
       </section>
 
-      <!-- 7. FORMS ARCHIVE & DOCUMENT PRINT VIEW (IMPORT / EXPORT / PRINT + FOLDER GMT1/GMT2) -->
-      <section id="view-forms-archive" class="hidden space-y-4">
-
-        <!-- Header & Folder Bar (GMT1 / GMT2 Folder Separation without restricting access) -->
-        <div class="pastel-card p-4 flex flex-wrap items-center justify-between gap-3 no-print">
-          <div>
-            <h2 class="text-base font-bold text-slate-800">🗂️ คลังจัดเก็บแบบฟอร์ม & พิมพ์เอกสาร (Import / Export / Print)</h2>
-            <p class="text-xs text-slate-500">กรอกแบบฟอร์มเอกสาร จัดเก็บแยกโฟลเดอร์ GMT1 / GMT2 (ดูและจัดการได้ทั้ง 2 โฟลเดอร์) พร้อม Import / Export (.xlsx, .csv, .pdf) และ Print</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <!-- Folder Tabs -->
-            <div class="flex items-center bg-purple-50 rounded-xl p-1 border border-purple-200 text-xs">
-              <button type="button" onclick="setFormFolder('ALL')" id="folder-btn-ALL" class="px-3 py-1.5 rounded-lg bg-purple-600 text-white font-semibold transition">
-                📁 ทุกโฟลเดอร์ (<span id="folderCountALL">0</span>)
-              </button>
-              <button type="button" onclick="setFormFolder('GMT1')" id="folder-btn-GMT1" class="px-3 py-1.5 rounded-lg text-slate-700 hover:bg-purple-100 transition">
-                📂 โฟลเดอร์ GMT1 (<span id="folderCountGMT1">0</span>)
-              </button>
-              <button type="button" onclick="setFormFolder('GMT2')" id="folder-btn-GMT2" class="px-3 py-1.5 rounded-lg text-slate-700 hover:bg-purple-100 transition">
-                📂 โฟลเดอร์ GMT2 (<span id="folderCountGMT2">0</span>)
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Import / Export / Print Toolbar -->
-        <div class="pastel-card p-4 flex flex-wrap items-center justify-between gap-3 no-print">
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="text-xs font-semibold text-slate-700">📥 Import Excel / CSV เข้าคลังแบบฟอร์ม:</label>
-            <input type="file" id="formExcelInput" accept=".xlsx,.xls,.csv" onchange="handleFormExcelImport(event)" class="text-xs border border-purple-200 bg-white rounded-xl px-2.5 py-1.5" />
-            <button type="button" onclick="downloadFormTemplateExcel()" class="bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs px-3 py-1.5 rounded-xl font-medium transition">
-              📄 โหลดไฟล์ต้นแบบ (.xlsx)
-            </button>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="exportFormsToXlsx()" class="bg-emerald-200 hover:bg-emerald-300 text-emerald-950 text-xs px-3 py-2 rounded-xl font-semibold transition">
-              ⬇ Export .xlsx
-            </button>
-            <button type="button" onclick="exportFormsToCsv()" class="bg-sky-200 hover:bg-sky-300 text-sky-950 text-xs px-3 py-2 rounded-xl font-semibold transition">
-              ⬇ Export .csv
-            </button>
-            <button type="button" onclick="exportFormsToPdfPrint()" class="bg-rose-200 hover:bg-rose-300 text-rose-950 text-xs px-3 py-2 rounded-xl font-semibold transition">
-              📑 Export .pdf / พิมพ์ตาราง
-            </button>
-          </div>
-        </div>
-
-        <!-- Form Entry Card -->
-        <div class="pastel-card p-4 space-y-3 no-print">
-          <div class="flex items-center justify-between border-b border-purple-100 pb-2">
-            <h3 class="text-sm font-bold text-slate-800">📝 แบบฟอร์มบันทึกเอกสารเข้า-ออก / คำร้องพนักงาน</h3>
-            <span id="formEditModeBadge" class="hidden text-xs px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">กำลังแก้ไขเอกสาร</span>
-          </div>
-
-          <form onsubmit="saveFormDocument(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-            <input type="hidden" id="formDocInternalId" />
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">เลขที่เอกสาร (Doc No.) *</label>
-              <input type="text" id="formDocNo" required placeholder="เช่น DOC-2026-001" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">จัดเก็บเข้าโฟลเดอร์ไซต์ *</label>
-              <select id="formFolderSite" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs font-semibold text-purple-900">
-                <option value="GMT1">📂 โฟลเดอร์ GMT1</option>
-                <option value="GMT2">📂 โฟลเดอร์ GMT2</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">ประเภทแบบฟอร์ม *</label>
-              <select id="formDocType" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs">
-                <option value="ใบคำร้องขอทำ OT">ใบคำร้องขอทำ OT</option>
-                <option value="ใบลาป่วย / ลากิจ / พักร้อน">ใบลาป่วย / ลากิจ / พักร้อน</option>
-                <option value="ใบรับรองการแก้ไขเวลาสแกน">ใบรับรองการแก้ไขเวลาสแกน</option>
-                <option value="ใบขอเปลี่ยนกะการทำงาน">ใบขอเปลี่ยนกะการทำงาน</option>
-                <option value="เอกสารอื่นๆ">เอกสารอื่นๆ</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">วันที่เอกสาร *</label>
-              <input type="date" id="formDocDate" required class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
-            </div>
-
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">รหัสพนักงาน *</label>
-              <input type="text" id="formEmpCode" list="formEmpCodeList" oninput="autofillFormEmployeeName()" required placeholder="รหัสพนักงาน" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
-              <datalist id="formEmpCodeList"></datalist>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">ชื่อ-นามสกุลพนักงาน *</label>
-              <input type="text" id="formEmpName" required placeholder="ชื่อ-นามสกุล" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">แผนก / ตำแหน่ง</label>
-              <input type="text" id="formEmpDept" placeholder="เช่น PRODUCTION" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-600 mb-1">สถานะอนุมัติ</label>
-              <select id="formDocStatus" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs">
-                <option value="รออนุมัติ">รออนุมัติ</option>
-                <option value="อนุมัติแล้ว">อนุมัติแล้ว</option>
-                <option value="ไม่อนุมัติ">ไม่อนุมัติ</option>
-              </select>
-            </div>
-
-            <div class="sm:col-span-2 lg:col-span-3">
-              <label class="block text-xs text-slate-600 mb-1">รายละเอียด / ช่วงเวลา / เหตุผลในแบบฟอร์ม *</label>
-              <input type="text" id="formDocDetail" required placeholder="ระบุรายละเอียด เช่น ขอทำ OT กะเช้า 16:30 - 19:30 (3 ชม.) หรือ ลากิจ 1 วัน" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
-            </div>
-            <div class="flex gap-2">
-              <button type="submit" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white text-xs py-2 px-3 rounded-xl font-semibold transition">
-                💾 บันทึกแบบฟอร์ม
-              </button>
-              <button type="button" onclick="resetFormDocumentEditor()" class="bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs py-2 px-3 rounded-xl font-medium transition">
-                ล้าง
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <!-- Document Archive Table -->
-        <div class="pastel-card overflow-hidden no-print">
-          <div class="px-4 py-3 border-b border-purple-100 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-bold text-slate-800">รายการเอกสารในคลังจัดเก็บ (<span id="activeFormFolderLabel">ทุกโฟลเดอร์</span>)</h3>
-              <p class="text-xs text-slate-500">คลิก "🖨️ พิมพ์ใบฟอร์ม" เพื่อเปิดตัวอย่างและสั่งพิมพ์ใบแบบฟอร์มรายฉบับ หรือบันทึกเป็น PDF</p>
-            </div>
-            <input type="text" id="searchFormDocInput" oninput="renderFormsArchiveView()" placeholder="ค้นหาเลขที่เอกสาร / ชื่อ / ประเภท..." class="border border-purple-200 bg-white rounded-xl px-3 py-1.5 text-xs w-64" />
-          </div>
-          <div class="table-scroll overflow-x-auto">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-purple-50/70 text-slate-700 border-b border-purple-100">
-                <tr>
-                  <th class="py-2.5 px-3">เลขที่เอกสาร</th>
-                  <th class="py-2.5 px-3">โฟลเดอร์</th>
-                  <th class="py-2.5 px-3">วันที่</th>
-                  <th class="py-2.5 px-3">ประเภทแบบฟอร์ม</th>
-                  <th class="py-2.5 px-3">รหัส / ชื่อพนักงาน</th>
-                  <th class="py-2.5 px-3">รายละเอียด</th>
-                  <th class="py-2.5 px-3">สถานะ</th>
-                  <th class="py-2.5 px-3 text-right">จัดการ / พิมพ์</th>
-                </tr>
-              </thead>
-              <tbody id="formsArchiveTableBody" class="divide-y divide-purple-50"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Single Form Print Preview Modal / Card -->
-        <div id="singleFormPrintModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-purple-200">
-            <div class="px-5 py-3 bg-purple-50 border-b border-purple-100 flex items-center justify-between no-print">
-              <span class="text-sm font-bold text-purple-950">ตัวอย่างใบแบบฟอร์มสำหรับพิมพ์ / บันทึกเป็น PDF</span>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="triggerPrintSingleForm()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs px-3.5 py-1.5 rounded-xl font-semibold">
-                  🖨️ สั่งพิมพ์ / Save PDF
-                </button>
-                <button type="button" onclick="closeSingleFormPrintModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs px-3 py-1.5 rounded-xl">
-                  ปิด
-                </button>
-              </div>
-            </div>
-            <div id="singleFormPrintContent" class="p-6 text-slate-800 text-sm space-y-4"></div>
-          </div>
-        </div>
-
-      </section>
-
-      <!-- 8. EMPLOYEES & EXCEL IMPORT VIEW -->
+      <!-- 7. EMPLOYEES & EXCEL IMPORT VIEW -->
       <section id="view-employees" class="hidden space-y-4">
         <div class="pastel-card p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1062,18 +893,115 @@
         </div>
       </section>
 
+      <!-- 8. SHARED FORM REPOSITORY VIEW (ไดร์ฟแบบฟอร์มกลาง) -->
+      <section id="view-forms" class="hidden space-y-4">
+        <div class="pastel-card p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-100 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">🗂️ ไดร์ฟแบบฟอร์มกลาง (Shared Form Repository)</h2>
+              <p class="text-xs text-slate-500">พื้นที่จัดเก็บแบบฟอร์มมาตรฐานและเอกสารต้นฉบับ รองรับเปิดพรีวิว ดาวน์โหลด และสั่งปริ้นจากหน้าเว็บได้ทันที (IndexedDB + Supabase Storage)</p>
+            </div>
+            <span id="formStorageBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-purple-100 text-purple-800">0 ไฟล์</span>
+          </div>
+
+          <!-- Folder Tabs -->
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" onclick="setFormFolderFilter('ALL')" id="form-folder-ALL" class="px-3 py-1.5 rounded-xl bg-purple-600 text-white font-semibold transition">📁 ทุกโฟลเดอร์</button>
+            <button type="button" onclick="setFormFolderFilter('SHARED')" id="form-folder-SHARED" class="px-3 py-1.5 rounded-xl bg-purple-50 text-slate-700 hover:bg-purple-100 font-medium transition">📂 โฟลเดอร์กลาง (ทุกไซต์)</button>
+            <button type="button" onclick="setFormFolderFilter('GMT1')" id="form-folder-GMT1" class="px-3 py-1.5 rounded-xl bg-purple-50 text-slate-700 hover:bg-purple-100 font-medium transition">📂 โฟลเดอร์ GMT1</button>
+            <button type="button" onclick="setFormFolderFilter('GMT2')" id="form-folder-GMT2" class="px-3 py-1.5 rounded-xl bg-purple-50 text-slate-700 hover:bg-purple-100 font-medium transition">📂 โฟลเดอร์ GMT2</button>
+          </div>
+
+          <!-- Upload Form -->
+          <form onsubmit="handleUploadSharedForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end bg-purple-50/50 p-3.5 rounded-2xl border border-purple-100">
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">ชื่อแบบฟอร์ม *</label>
+              <input type="text" id="formTitleInput" required placeholder="เช่น ใบคำร้องขอทำ OT / ใบลา" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">โฟลเดอร์จัดเก็บ</label>
+              <select id="formFolderInput" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs">
+                <option value="SHARED">โฟลเดอร์กลาง (ทุกไซต์)</option>
+                <option value="GMT1">โฟลเดอร์ GMT1</option>
+                <option value="GMT2">โฟลเดอร์ GMT2</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">หมวดหมู่</label>
+              <select id="formCategoryInput" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs">
+                <option value="แบบฟอร์มเวลาทำงาน / OT">แบบฟอร์มเวลาทำงาน / OT</option>
+                <option value="แบบฟอร์มการลา">แบบฟอร์มการลา</option>
+                <option value="แบบฟอร์ม HR / สวัสดิการ">แบบฟอร์ม HR / สวัสดิการ</option>
+                <option value="คู่มือ / ประกาศ">คู่มือ / ประกาศ</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">คำอธิบายเพิ่มเติม</label>
+              <input type="text" id="formDescInput" placeholder="รายละเอียดสั้นๆ..." class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">ไฟล์ต้นฉบับ (.pdf, .xlsx, .docx, รูปภาพ) *</label>
+              <input type="file" id="formFileInput" required accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg" class="w-full border border-purple-200 bg-white rounded-xl px-2 py-1.5 text-xs" />
+            </div>
+            <div>
+              <button type="submit" class="w-full bg-emerald-200 hover:bg-emerald-300 text-emerald-950 text-xs py-2 px-3 rounded-xl font-semibold transition">
+                ⬆ อัปโหลดเข้าไดร์ฟ
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Shared Forms Table -->
+        <div class="pastel-card overflow-hidden">
+          <div class="px-4 py-3 border-b border-purple-100 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-800">รายการแบบฟอร์มในไดร์ฟ</h3>
+            <input type="text" id="searchFormInput" oninput="renderSharedFormsView()" placeholder="ค้นหาชื่อแบบฟอร์มหรือหมวดหมู่..." class="border border-purple-200 bg-white rounded-xl px-3 py-1.5 text-xs w-64 focus:outline-none focus:border-purple-400" />
+          </div>
+          <div class="table-scroll overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-purple-50/70 text-slate-700 border-b border-purple-100">
+                <tr>
+                  <th class="py-2.5 px-3">ชื่อแบบฟอร์ม</th>
+                  <th class="py-2.5 px-3">โฟลเดอร์</th>
+                  <th class="py-2.5 px-3">หมวดหมู่</th>
+                  <th class="py-2.5 px-3">ชื่อไฟล์ / ขนาด</th>
+                  <th class="py-2.5 px-3">วันที่อัปโหลด</th>
+                  <th class="py-2.5 px-3 text-right">จัดการ (ดู / โหลด / ปริ้น)</th>
+                </tr>
+              </thead>
+              <tbody id="sharedFormsTableBody" class="divide-y divide-purple-50"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Form Preview Modal -->
+      <div id="formPreviewModal" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-purple-950/40 backdrop-blur-sm">
+        <div class="pastel-card w-full max-w-4xl max-h-[90vh] flex flex-col bg-white overflow-hidden">
+          <div class="px-4 py-3 border-b border-purple-100 flex items-center justify-between gap-2 bg-purple-50/70">
+            <div>
+              <h3 id="previewFormTitle" class="text-sm font-bold text-slate-800">ตัวอย่างเอกสาร</h3>
+              <p id="previewFormMeta" class="text-[11px] text-slate-500"></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="previewDownloadBtn" class="px-3 py-1.5 rounded-xl bg-sky-200 hover:bg-sky-300 text-sky-950 text-xs font-semibold">⬇ ดาวน์โหลด</button>
+              <button type="button" id="previewPrintBtn" class="px-3 py-1.5 rounded-xl bg-purple-200 hover:bg-purple-300 text-purple-950 text-xs font-semibold">🖨️ ปริ้น</button>
+              <button type="button" onclick="closeFormPreviewModal()" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-semibold">✕ ปิด</button>
+            </div>
+          </div>
+          <div id="formPreviewContent" class="p-4 overflow-auto flex-1 bg-slate-50 min-h-[420px]"></div>
+        </div>
+      </div>
+
     </main>
   </div>
 
-  <!-- Hidden Printable Area for Single Form or Archive Table PDF/Print -->
-  <div id="printArea" class="hidden"></div>
-
   <!-- Pastel Toast Notification -->
-  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden bg-purple-950/90 text-purple-50 text-xs px-4 py-3 rounded-2xl shadow-lg border border-purple-700 no-print"></div>
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden bg-purple-950/90 text-purple-50 text-xs px-4 py-3 rounded-2xl shadow-lg border border-purple-700"></div>
 
   <script>
     // =========================================================================
-    // 1. SUPABASE, LOCALSTORAGE & CUSTOM ID/PASSWORD AUTH CONFIG
+    // 1. SUPABASE & LOCALSTORAGE CONFIG
     // =========================================================================
     const SUPABASE_URL = "https://vmmybczjjiuvdgoavxzk.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_1shOWsf9fqAQP8rM4q5rFA_yf4Ct1Ww";
@@ -1087,22 +1015,13 @@
       console.warn("Supabase init skipped:", e);
     }
 
-    // Custom ID + Password Accounts (No Supabase Auth Email/Password required)
-    const SYSTEM_ACCOUNTS = [
-      { id: "admin", pass: "admin123", role: "ADMIN_ALL", displayName: "Admin / HR Manager", lockedSite: null },
-      { id: "hr", pass: "hr1234", role: "ADMIN_ALL", displayName: "HR Officer (All Sites)", lockedSite: null },
-      { id: "gmt1", pass: "gmt1123", role: "USER_GMT1", displayName: "Supervisor GMT1", lockedSite: "GMT1" },
-      { id: "gmt2", pass: "gmt2123", role: "USER_GMT2", displayName: "Supervisor GMT2", lockedSite: "GMT2" }
-    ];
-
     const STORAGE_KEYS = {
-      employees: "gmt_att_employees_v4",
-      rawScans: "gmt_att_rawscans_v4",
-      overrides: "gmt_att_overrides_v4",
-      leaves: "gmt_att_leaves_v4",
-      offdays: "gmt_att_offdays_v4",
-      sessionUser: "gmt_att_session_user_v4",
-      formDocs: "gmt_att_form_docs_v4"
+      employees: "gmt_att_employees_v3",
+      rawScans: "gmt_att_rawscans_v3",
+      overrides: "gmt_att_overrides_v3",
+      leaves: "gmt_att_leaves_v3",
+      offdays: "gmt_att_offdays_v3",
+      role: "gmt_att_role_v3"
     };
 
     function todayISO() {
@@ -1113,6 +1032,24 @@
 
     function firstDayOfMonthISO(dateStr) {
       return (dateStr || todayISO()).slice(0, 7) + "-01";
+    }
+
+    function getWeekStartISO(dateStr) {
+      const d = new Date(dateStr + "T00:00:00");
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      const offset = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - offset).toISOString().slice(0, 10);
+    }
+
+    function getMonthBoundsISO(dateStr) {
+      const d = new Date(dateStr + "T00:00:00");
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      const mm = String(m + 1).padStart(2, "0");
+      const lastDay = String(new Date(y, m + 1, 0).getDate()).padStart(2, "0");
+      return { start: `${y}-${mm}-01`, end: `${y}-${mm}-${lastDay}` };
     }
 
     function loadJSON(key, fallback) {
@@ -1139,45 +1076,15 @@
       { id: "emp-4", code: "100102", name: "นายสมชาย รักงาน", site: "GMT1", dept: "WAREHOUSE", startDate: "2025-02-01", resignDate: "", avatar: "" }
     ];
 
-    const defaultFormDocs = [
-      {
-        id: "fdoc-1",
-        docNo: "DOC-GMT1-001",
-        folderSite: "GMT1",
-        docType: "ใบคำร้องขอทำ OT",
-        docDate: todayISO(),
-        empCode: "100101",
-        empName: "นางสาวสมหญิง ใจดี",
-        empDept: "PRODUCTION",
-        status: "อนุมัติแล้ว",
-        detail: "ขอทำ OT หลังเลิกงาน 16:30 - 19:30 (3.0 ชม.) งานเร่งส่งออก"
-      },
-      {
-        id: "fdoc-2",
-        docNo: "DOC-GMT2-001",
-        folderSite: "GMT2",
-        docType: "ใบรับรองการแก้ไขเวลาสแกน",
-        docDate: todayISO(),
-        empCode: "4260403",
-        empName: "นายขจรศักดิ์ บากอง",
-        empDept: "SUB-FOLKLIFT",
-        status: "รออนุมัติ",
-        detail: "ลืมสแกนบัตรออกเวลา 16:30 น. มีหัวหน้างานรับรอง"
-      }
-    ];
-
     const appState = {
       activeTab: "dashboard",
-      currentUser: loadJSON(STORAGE_KEYS.sessionUser, null),
-      userRole: "ADMIN_ALL",
+      userRole: loadJSON(STORAGE_KEYS.role, "ADMIN_ALL"),
       selectedSite: "ALL",
-      formFolderFilter: "ALL",
       employees: loadJSON(STORAGE_KEYS.employees, defaultEmployees),
       rawScans: loadJSON(STORAGE_KEYS.rawScans, []),
       overrides: loadJSON(STORAGE_KEYS.overrides, {}),
       leaves: loadJSON(STORAGE_KEYS.leaves, []),
       offdays: loadJSON(STORAGE_KEYS.offdays, {}),
-      formDocs: loadJSON(STORAGE_KEYS.formDocs, defaultFormDocs),
       pendingRawImport: [],
       pendingEmpImport: [],
       charts: {}
@@ -1200,65 +1107,6 @@
         .replace(/"/g, "&quot;");
     }
 
-    // =========================================================================
-    // 2. LOGIN / LOGOUT & LOCKED ROLE PERMISSIONS
-    // =========================================================================
-    function fillDemoLogin(id, pass) {
-      document.getElementById("loginUserId").value = id;
-      document.getElementById("loginPassword").value = pass;
-      document.getElementById("loginErrorMsg").classList.add("hidden");
-    }
-
-    function handleLoginSubmit(e) {
-      e.preventDefault();
-      const uid = document.getElementById("loginUserId").value.trim().toLowerCase();
-      const pwd = document.getElementById("loginPassword").value;
-      const errBox = document.getElementById("loginErrorMsg");
-
-      const matched = SYSTEM_ACCOUNTS.find(acc => acc.id.toLowerCase() === uid && acc.pass === pwd);
-      if (!matched) {
-        errBox.textContent = "รหัสผู้ใช้งาน (ID) หรือรหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง";
-        errBox.classList.remove("hidden");
-        return;
-      }
-
-      errBox.classList.add("hidden");
-      appState.currentUser = {
-        id: matched.id,
-        role: matched.role,
-        displayName: matched.displayName,
-        lockedSite: matched.lockedSite
-      };
-      saveJSON(STORAGE_KEYS.sessionUser, appState.currentUser);
-      applySessionAuthUI();
-      renderAll();
-      showToast(`ยินดีต้อนรับ ${matched.displayName}`);
-    }
-
-    function logoutUser() {
-      appState.currentUser = null;
-      localStorage.removeItem(STORAGE_KEYS.sessionUser);
-      document.getElementById("loginPassword").value = "";
-      applySessionAuthUI();
-    }
-
-    function applySessionAuthUI() {
-      const loginOverlay = document.getElementById("loginScreen");
-      if (!appState.currentUser) {
-        if (loginOverlay) loginOverlay.classList.remove("hidden");
-        return;
-      }
-      if (loginOverlay) loginOverlay.classList.add("hidden");
-
-      appState.userRole = appState.currentUser.role;
-      const nameEl = document.getElementById("loggedUserDisplayName");
-      const idEl = document.getElementById("loggedUserIdLabel");
-      if (nameEl) nameEl.textContent = appState.currentUser.displayName;
-      if (idEl) idEl.textContent = `ID: ${appState.currentUser.id} (${appState.currentUser.role})`;
-
-      applyRolePermissions();
-    }
-
     function updateConnectionStatusUI() {
       const sbStatus = document.getElementById("sidebarDbStatus");
       const bannerText = document.getElementById("accessBannerText");
@@ -1266,11 +1114,14 @@
         if (sbStatus) sbStatus.textContent = "เชื่อมต่อ Supabase พร้อมซิงค์";
         if (bannerText) bannerText.textContent = "เชื่อมต่อ Supabase แล้ว — กด '↻ ซิงค์ข้อมูล' เพื่อรับ/ส่งข้อมูลระหว่างเครื่องและฐานข้อมูล";
       } else {
-        if (sbStatus) sbStatus.textContent = "โหมด LocalStorage";
-        if (bannerText) bannerText.textContent = "กำลังทำงานผ่าน LocalStorage บนเบราว์เซอร์";
+        if (sbStatus) sbStatus.textContent = "โหมด LocalStorage (ยังไม่ได้ใส่ Anon Key)";
+        if (bannerText) bannerText.textContent = "ขณะนี้กำลังบันทึกและอ่านข้อมูลจาก LocalStorage บนเบราว์เซอร์ (ใส่ SUPABASE_ANON_KEY ใน index.html เพื่อเชื่อม Supabase)";
       }
     }
 
+    // =========================================================================
+    // 2. NAVIGATION, SIDEBAR & ROLE LOCK
+    // =========================================================================
     function toggleSidebar() {
       const sb = document.getElementById("sidebar");
       if (sb) sb.classList.toggle("collapsed");
@@ -1278,7 +1129,7 @@
 
     function switchTab(tabName) {
       appState.activeTab = tabName;
-      const views = ["dashboard", "all-employees", "attendance", "rawscans", "calendar", "leaves", "forms-archive", "employees"];
+      const views = ["dashboard", "all-employees", "attendance", "rawscans", "calendar", "leaves", "employees", "forms"];
       views.forEach(v => {
         const el = document.getElementById("view-" + v);
         const nav = document.getElementById("nav-" + v);
@@ -1293,17 +1144,123 @@
           }
         }
       });
-
-      const filterBar = document.getElementById("globalFilterBar");
-      if (filterBar) {
-        filterBar.classList.toggle("hidden", tabName === "forms-archive");
-      }
       renderAll();
     }
 
     function getAllowedSiteForRole() {
-      if (!appState.currentUser) return null;
-      return appState.currentUser.lockedSite || null;
+      if (appState.userRole === "USER_GMT1") return "GMT1";
+      if (appState.userRole === "USER_GMT2") return "GMT2";
+      return null;
+    }
+
+    function onRoleOrSiteChanged() {
+      const sel = document.getElementById("userRoleSelect");
+      appState.userRole = sel ? sel.value : "ADMIN_ALL";
+      saveJSON(STORAGE_KEYS.role, appState.userRole);
+      applyRolePermissions();
+      renderAll();
+    }
+
+    const DEFAULT_LOGIN_ACCOUNTS = [
+      { username: "admin", password: "admin123", role: "ADMIN_ALL", site: "ALL", label: "Admin / HR (ทุกไซต์)" },
+      { username: "gmt1", password: "gmt1123", role: "USER_GMT1", site: "GMT1", label: "User GMT1" },
+      { username: "gmt2", password: "gmt2123", role: "USER_GMT2", site: "GMT2", label: "User GMT2" }
+    ];
+    const LOGIN_SESSION_KEY = "gmt_att_session_v3";
+
+    function getCurrentSession() {
+      return loadJSON(LOGIN_SESSION_KEY, null);
+    }
+
+    function openLoginModal(prefillUser = "") {
+      const modal = document.getElementById("loginModal");
+      const uInput = document.getElementById("loginUsernameInput");
+      const pInput = document.getElementById("loginPasswordInput");
+      const errEl = document.getElementById("loginErrorMsg");
+      if (errEl) {
+        errEl.classList.add("hidden");
+        errEl.textContent = "";
+      }
+      if (uInput && prefillUser) uInput.value = prefillUser;
+      if (pInput) pInput.value = "";
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.style.display = "flex";
+      }
+    }
+
+    function closeLoginModal() {
+      const modal = document.getElementById("loginModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.style.display = "none";
+      }
+    }
+
+    function fillDefaultAccount(username, password) {
+      const uInput = document.getElementById("loginUsernameInput");
+      const pInput = document.getElementById("loginPasswordInput");
+      const errEl = document.getElementById("loginErrorMsg");
+      if (uInput) uInput.value = username;
+      if (pInput) pInput.value = password;
+      if (errEl) errEl.classList.add("hidden");
+    }
+
+    function syncUserSessionUI() {
+      const sess = getCurrentSession();
+      const userLbl = document.getElementById("currentUserLabel");
+      if (sess) {
+        appState.userRole = sess.role || "ADMIN_ALL";
+        saveJSON(STORAGE_KEYS.role, appState.userRole);
+        const roleSel = document.getElementById("userRoleSelect");
+        if (roleSel) roleSel.value = appState.userRole;
+        if (userLbl) userLbl.textContent = `ผู้ใช้: ${sess.label || sess.username}`;
+      } else if (userLbl) {
+        userLbl.textContent = "ผู้ใช้: ยังไม่ได้เข้าสู่ระบบ";
+      }
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const uVal = (document.getElementById("loginUsernameInput")?.value || "").trim().toLowerCase();
+      const pVal = document.getElementById("loginPasswordInput")?.value || "";
+      const errEl = document.getElementById("loginErrorMsg");
+
+      const matched = DEFAULT_LOGIN_ACCOUNTS.find(acc => acc.username === uVal && acc.password === pVal);
+      if (!matched) {
+        if (errEl) {
+          errEl.textContent = "ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง (ลองใช้บัญชีเริ่มต้นด้านล่าง)";
+          errEl.classList.remove("hidden");
+        }
+        return;
+      }
+
+      const sessionData = {
+        username: matched.username,
+        role: matched.role,
+        site: matched.site,
+        label: matched.label,
+        loggedInAt: new Date().toISOString()
+      };
+      saveJSON(LOGIN_SESSION_KEY, sessionData);
+      appState.userRole = matched.role;
+      saveJSON(STORAGE_KEYS.role, appState.userRole);
+      if (matched.site !== "ALL") {
+        appState.selectedSite = matched.site;
+      }
+
+      syncUserSessionUI();
+      applyRolePermissions();
+      closeLoginModal();
+      renderAll();
+      showToast(`เข้าสู่ระบบสำเร็จ: ${matched.label}`);
+    }
+
+    function logoutUser() {
+      localStorage.removeItem(LOGIN_SESSION_KEY);
+      syncUserSessionUI();
+      openLoginModal();
+      showToast("ออกจากระบบแล้ว");
     }
 
     function applyRolePermissions() {
@@ -1315,18 +1272,12 @@
 
       if (lockedSite) {
         appState.selectedSite = lockedSite;
-        if (badge) {
-          badge.textContent = "สิทธิ์ปัจจุบัน: ล็อกเฉพาะไซต์ " + lockedSite;
-          badge.className = "text-[11px] px-2.5 py-1.5 rounded-xl bg-amber-100/90 text-amber-900 border border-amber-200 font-semibold";
-        }
+        if (badge) badge.textContent = "สิทธิ์ปัจจุบัน: ล็อกเฉพาะไซต์ " + lockedSite;
         if (btnAll) btnAll.disabled = true;
         if (btn1) btn1.disabled = lockedSite !== "GMT1";
         if (btn2) btn2.disabled = lockedSite !== "GMT2";
       } else {
-        if (badge) {
-          badge.textContent = "สิทธิ์ปัจจุบัน: Admin เข้าถึงได้ทุกไซต์";
-          badge.className = "text-[11px] px-2.5 py-1.5 rounded-xl bg-emerald-100/80 text-emerald-800 border border-emerald-200 font-medium";
-        }
+        if (badge) badge.textContent = "สิทธิ์ปัจจุบัน: เข้าถึงได้ทุกไซต์";
         if (btnAll) btnAll.disabled = false;
         if (btn1) btn1.disabled = false;
         if (btn2) btn2.disabled = false;
@@ -1337,7 +1288,7 @@
     function setSiteFilter(site) {
       const lockedSite = getAllowedSiteForRole();
       if (lockedSite && site !== lockedSite) {
-        showToast("บัญชีนี้ถูกล็อกสิทธิ์ให้ดูข้อมูลหลักได้เฉพาะไซต์ " + lockedSite);
+        showToast("สิทธิ์ผู้ใช้งานนี้ถูกล็อกให้ดูได้เฉพาะไซต์ " + lockedSite);
         return;
       }
       appState.selectedSite = site;
@@ -1352,7 +1303,7 @@
         const active = appState.selectedSite === s;
         btn.className = active
           ? "site-filter px-2.5 py-1 rounded-lg bg-purple-600 text-white font-semibold"
-          : "site-filter px-2.5 py-1 rounded-lg text-slate-600 hover:bg-purple-100 disabled:opacity-40 disabled:cursor-not-allowed";
+          : "site-filter px-2.5 py-1 rounded-lg text-slate-600 hover:bg-purple-100 disabled:opacity-40";
       });
     }
 
@@ -1440,15 +1391,21 @@
       let ot1_5 = 0;
       let ot3_0 = 0;
       const outMin = timeToMinutes(timeOut);
+      const floor30MinToHalfHours = (mins) => Math.floor(Math.max(0, mins) / 30) * 0.5;
       if (inMin !== null && outMin !== null) {
         let durMin = outMin - inMin;
         if (durMin <= 0) durMin += 24 * 60;
-        const netHours = Math.max(0, durMin / 60 - 1) + breakOt + preShiftOt;
+        const extraOtHours = floor30MinToHalfHours(breakOt * 60) + floor30MinToHalfHours(preShiftOt * 60);
         if (dayType === "offday") {
-          ot1_0 = Math.min(8, netHours);
-          ot3_0 = Math.max(0, netHours - 8);
+          const workNetMin = Math.max(0, durMin - 60);
+          const first8hMin = Math.min(8 * 60, workNetMin);
+          const over8hMin = Math.max(0, workNetMin - 8 * 60);
+          ot1_0 = Math.min(8, floor30MinToHalfHours(first8hMin));
+          ot3_0 = floor30MinToHalfHours(over8hMin) + extraOtHours;
         } else {
-          ot1_5 = Math.max(0, netHours - 8);
+          const workNetMin = Math.max(0, durMin - 60);
+          const excessWorkMin = Math.max(0, workNetMin - 8 * 60);
+          ot1_5 = floor30MinToHalfHours(excessWorkMin) + extraOtHours;
         }
       }
 
@@ -1547,7 +1504,7 @@
     }
 
     // =========================================================================
-    // 4. OVERALL SUMMARY & 31-DAY DAILY CHART
+    // 4. OVERALL, PERIOD SUMMARY & PASTEL CHARTS
     // =========================================================================
     function computeOverallData(startStr, endStr, emps) {
       const dates = getDateRangeArray(startStr, endStr);
@@ -1763,7 +1720,7 @@
         </tr>
       `).join("");
 
-      renderExecutiveCharts(posList, overall, range);
+      renderExecutiveCharts(posList, dateStr, baseEmps);
 
       document.getElementById("individualSummaryBody").innerHTML = overall.individuals.map(ind => `
         <tr class="hover:bg-purple-50/40">
@@ -1801,7 +1758,7 @@
         : `<tr><td colspan="8" class="py-4 text-center text-slate-400">ไม่มีรายการแจ้งเตือนขาดสแกนหรือมาสายในวันนี้</td></tr>`;
     }
 
-    function renderExecutiveCharts(posList, overall, range) {
+    function renderExecutiveCharts(posList, dateStr, baseEmps) {
       const dashVisible = !document.getElementById("view-dashboard")?.classList.contains("hidden");
       if (!window.Chart || !dashVisible) return;
 
@@ -1869,108 +1826,140 @@
         });
       }
 
-      // Chart 2: Daily Summary + % Rate across Overall Period (Supports up to 31 days)
-      const dailyList = overall.dailyTrend.slice(0, 31);
-      const rangeTag = document.getElementById("dailyChartRangeTag");
-      if (rangeTag) {
-        rangeTag.textContent = `ช่วง Overall: ${range.start} ถึง ${range.end} (${dailyList.length} วัน)`;
+      // Compute Daily, Weekly, and Monthly summaries for the single unified chart
+      const weekStart = getWeekStartISO(dateStr);
+      const monthBounds = getMonthBoundsISO(dateStr);
+
+      const dSum = computeOverallData(dateStr, dateStr, baseEmps);
+      const wSum = computeOverallData(weekStart, dateStr, baseEmps);
+      const mSum = computeOverallData(monthBounds.start, monthBounds.end, baseEmps);
+
+      const periods = [
+        { label: `รายวัน (${dateStr.slice(5)})`, s: dSum },
+        { label: `รายสัปดาห์ (${weekStart.slice(5)}..${dateStr.slice(5)})`, s: wSum },
+        { label: `รายเดือน (${dateStr.slice(0, 7)})`, s: mSum }
+      ];
+
+      const leaveCounts = periods.map(p => p.s.totalLeave);
+      const absentCounts = periods.map(p => p.s.totalAbsent);
+      const lateCounts = periods.map(p => p.s.totalLate);
+
+      const leavePcts = periods.map(p => pct(p.s.totalLeave, p.s.totalWorkdays));
+      const absentPcts = periods.map(p => pct(p.s.totalAbsent, p.s.totalWorkdays));
+      const latePcts = periods.map(p => pct(p.s.totalLate, p.s.totalWorkdays));
+      const onTimePcts = periods.map(p => pct(Math.max(0, p.s.totalPresent - p.s.totalLate), p.s.totalWorkdays));
+
+      // Chart 2 (Unified): Daily / Weekly / Monthly Counts (Bars) + Rates % (Lines) in 1 chart
+      // Chart 2 removed per request
+      
+
+      // Chart 3: Flexible Daily Trend up to 31 Days (Full Width)
+      const c3 = document.getElementById("dailyTrend31Chart");
+      const winSel = document.getElementById("dailyTrendWindowSelect")?.value || "RANGE";
+      const rangeObj = getOverallRange();
+      let trendDatesData = [];
+
+      if (winSel === "RANGE") {
+        const rangeOverall = computeOverallData(rangeObj.start, rangeObj.end, baseEmps);
+        trendDatesData = rangeOverall.dailyTrend.slice(-31);
+      } else {
+        const daysNum = Number(winSel) || 31;
+        const endD = new Date(dateStr + "T00:00:00");
+        const startD = new Date(endD);
+        startD.setDate(startD.getDate() - (daysNum - 1));
+        const off = startD.getTimezoneOffset() * 60000;
+        const startIso = new Date(startD.getTime() - off).toISOString().slice(0, 10);
+        const winOverall = computeOverallData(startIso, dateStr, baseEmps);
+        trendDatesData = winOverall.dailyTrend.slice(-31);
       }
 
-      const wrapper = document.getElementById("dailyChartCanvasWrapper");
-      if (wrapper) {
-        wrapper.style.minWidth = dailyList.length > 15 ? `${Math.max(920, dailyList.length * 42)}px` : "100%";
+      const daysBadge = document.getElementById("dailyTrendDaysBadge");
+      if (daysBadge) daysBadge.textContent = `${trendDatesData.length} วัน`;
+
+      const canvasWrapper = document.getElementById("dailyTrendCanvasWrapper");
+      if (canvasWrapper) {
+        canvasWrapper.style.minWidth = trendDatesData.length > 16 ? `${trendDatesData.length * 44}px` : "100%";
       }
 
-      const labels = dailyList.map(d => d.date.slice(5)); // MM-DD
-      const leaveCounts = dailyList.map(d => d.leave);
-      const absentCounts = dailyList.map(d => d.absent);
-      const lateCounts = dailyList.map(d => d.late);
-
-      const leavePcts = dailyList.map(d => pct(d.leave, d.workdays));
-      const absentPcts = dailyList.map(d => pct(d.absent, d.workdays));
-      const latePcts = dailyList.map(d => pct(d.late, d.workdays));
-      const onTimePcts = dailyList.map(d => pct(Math.max(0, d.present - d.late), d.workdays));
-
-      const c2 = document.getElementById("periodCombinedChart");
-      if (c2) {
-        appState.charts.periodCombined = new Chart(c2, {
+      if (c3) {
+        appState.charts.daily31 = new Chart(c3, {
           type: "bar",
           data: {
-            labels,
+            labels: trendDatesData.map(t => t.date.slice(5)),
             datasets: [
               {
                 type: "bar",
-                label: "ลางานรายวัน (คน)",
-                data: leaveCounts,
+                label: "ลางาน (วัน)",
+                data: trendDatesData.map(t => t.leave),
                 backgroundColor: "#c4b5fd",
                 borderColor: "#8b5cf6",
                 borderWidth: 1,
-                borderRadius: 4,
+                borderRadius: 5,
                 yAxisID: "y"
               },
               {
                 type: "bar",
-                label: "ขาด/ไม่สแกนรายวัน (คน)",
-                data: absentCounts,
+                label: "ขาด/ไม่สแกน (วัน)",
+                data: trendDatesData.map(t => t.absent),
                 backgroundColor: "#fecdd3",
                 borderColor: "#f43f5e",
                 borderWidth: 1,
-                borderRadius: 4,
+                borderRadius: 5,
                 yAxisID: "y"
               },
               {
                 type: "bar",
-                label: "มาสายรายวัน (คน)",
-                data: lateCounts,
+                label: "มาสาย (ครั้ง)",
+                data: trendDatesData.map(t => t.late),
                 backgroundColor: "#fed7aa",
                 borderColor: "#fb923c",
                 borderWidth: 1,
-                borderRadius: 4,
+                borderRadius: 5,
                 yAxisID: "y"
               },
               {
                 type: "line",
                 label: "% ลางาน",
-                data: leavePcts,
+                data: trendDatesData.map(t => pct(t.leave, t.workdays)),
                 borderColor: "#7c3aed",
                 backgroundColor: "#ffffff",
                 borderWidth: 2,
-                pointRadius: 3,
-                tension: 0.2,
+                pointRadius: 3.5,
+                tension: 0.25,
                 yAxisID: "y1"
               },
               {
                 type: "line",
                 label: "% ขาดงาน",
-                data: absentPcts,
+                data: trendDatesData.map(t => pct(t.absent, t.workdays)),
                 borderColor: "#e11d48",
                 backgroundColor: "#ffffff",
                 borderWidth: 2,
-                pointRadius: 3,
-                tension: 0.2,
+                pointRadius: 3.5,
+                tension: 0.25,
                 yAxisID: "y1"
               },
               {
                 type: "line",
                 label: "% มาสาย",
-                data: latePcts,
+                data: trendDatesData.map(t => pct(t.late, t.workdays)),
                 borderColor: "#ea580c",
                 backgroundColor: "#ffffff",
                 borderWidth: 2,
-                pointRadius: 3,
-                tension: 0.2,
+                pointRadius: 3.5,
+                tension: 0.25,
                 yAxisID: "y1"
               },
               {
                 type: "line",
                 label: "% มาปกติ",
-                data: onTimePcts,
+                data: trendDatesData.map(t => pct(Math.max(0, t.present - t.late), t.workdays)),
                 borderColor: "#059669",
                 backgroundColor: "#ffffff",
-                borderWidth: 2.5,
+                borderWidth: 2,
                 borderDash: [4, 3],
-                pointRadius: 3,
-                tension: 0.2,
+                pointRadius: 3.5,
+                tension: 0.25,
                 yAxisID: "y1"
               }
             ]
@@ -1983,14 +1972,12 @@
               legend: { position: "bottom", labels: { boxWidth: 11, font: { size: 10.5 } } }
             },
             scales: {
-              x: {
-                ticks: { autoSkip: false, maxRotation: 45, minRotation: 0, font: { size: 10 } }
-              },
+              x: { ticks: { maxRotation: 45, minRotation: 0, font: { size: 10 } } },
               y: {
                 beginAtZero: true,
                 position: "left",
                 ticks: { precision: 0 },
-                title: { display: true, text: "จำนวนรายวัน (คน)", font: { size: 10 } }
+                title: { display: true, text: "จำนวน (วัน / ครั้ง)", font: { size: 10 } }
               },
               y1: {
                 beginAtZero: true,
@@ -2007,398 +1994,7 @@
     }
 
     // =========================================================================
-    // 5. FORMS ARCHIVE & PRINT SHEET (GMT1 / GMT2 FOLDERS - NO ROLE LOCK)
-    // =========================================================================
-    function setFormFolder(folder) {
-      appState.formFolderFilter = folder;
-      ["ALL", "GMT1", "GMT2"].forEach(f => {
-        const btn = document.getElementById("folder-btn-" + f);
-        if (!btn) return;
-        btn.className = f === folder
-          ? "px-3 py-1.5 rounded-lg bg-purple-600 text-white font-semibold transition"
-          : "px-3 py-1.5 rounded-lg text-slate-700 hover:bg-purple-100 transition";
-      });
-      renderFormsArchiveView();
-    }
-
-    function autofillFormEmployeeName() {
-      const code = document.getElementById("formEmpCode")?.value.trim();
-      if (!code) return;
-      const emp = appState.employees.find(e => e.code === code);
-      if (emp) {
-        document.getElementById("formEmpName").value = emp.name;
-        document.getElementById("formEmpDept").value = emp.dept || "";
-        document.getElementById("formFolderSite").value = emp.site === "GMT1" ? "GMT1" : "GMT2";
-      }
-    }
-
-    function getFilteredFormDocs() {
-      const folder = appState.formFolderFilter;
-      const q = (document.getElementById("searchFormDocInput")?.value || "").trim().toLowerCase();
-      return appState.formDocs.filter(doc => {
-        if (folder !== "ALL" && doc.folderSite !== folder) return false;
-        if (q) {
-          const hay = `${doc.docNo} ${doc.folderSite} ${doc.docType} ${doc.empCode} ${doc.empName} ${doc.detail} ${doc.status}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-    }
-
-    function saveFormDocument(e) {
-      e.preventDefault();
-      const internalId = document.getElementById("formDocInternalId").value;
-      const docNo = document.getElementById("formDocNo").value.trim();
-      const folderSite = document.getElementById("formFolderSite").value;
-      const docType = document.getElementById("formDocType").value;
-      const docDate = document.getElementById("formDocDate").value;
-      const empCode = document.getElementById("formEmpCode").value.trim();
-      const empName = document.getElementById("formEmpName").value.trim();
-      const empDept = document.getElementById("formEmpDept").value.trim();
-      const status = document.getElementById("formDocStatus").value;
-      const detail = document.getElementById("formDocDetail").value.trim();
-
-      const payload = {
-        id: internalId || ("fdoc-" + Date.now()),
-        docNo,
-        folderSite,
-        docType,
-        docDate,
-        empCode,
-        empName,
-        empDept,
-        status,
-        detail
-      };
-
-      if (internalId) {
-        const idx = appState.formDocs.findIndex(x => x.id === internalId);
-        if (idx >= 0) appState.formDocs[idx] = payload;
-      } else {
-        appState.formDocs.unshift(payload);
-      }
-
-      saveJSON(STORAGE_KEYS.formDocs, appState.formDocs);
-      resetFormDocumentEditor();
-      renderFormsArchiveView();
-      showToast(`บันทึกแบบฟอร์ม ${docNo} ลงโฟลเดอร์ ${folderSite} เรียบร้อยแล้ว`);
-    }
-
-    function editFormDocument(id) {
-      const doc = appState.formDocs.find(x => x.id === id);
-      if (!doc) return;
-      document.getElementById("formDocInternalId").value = doc.id;
-      document.getElementById("formDocNo").value = doc.docNo;
-      document.getElementById("formFolderSite").value = doc.folderSite;
-      document.getElementById("formDocType").value = doc.docType;
-      document.getElementById("formDocDate").value = doc.docDate;
-      document.getElementById("formEmpCode").value = doc.empCode;
-      document.getElementById("formEmpName").value = doc.empName;
-      document.getElementById("formEmpDept").value = doc.empDept || "";
-      document.getElementById("formDocStatus").value = doc.status;
-      document.getElementById("formDocDetail").value = doc.detail;
-      document.getElementById("formEditModeBadge").classList.remove("hidden");
-    }
-
-    function deleteFormDocument(id) {
-      appState.formDocs = appState.formDocs.filter(x => x.id !== id);
-      saveJSON(STORAGE_KEYS.formDocs, appState.formDocs);
-      renderFormsArchiveView();
-      showToast("ลบเอกสารออกจากคลังแล้ว");
-    }
-
-    function resetFormDocumentEditor() {
-      document.getElementById("formDocInternalId").value = "";
-      document.getElementById("formDocNo").value = "DOC-" + new Date().getFullYear() + "-" + String(appState.formDocs.length + 1).padStart(3, "0");
-      document.getElementById("formDocDate").value = todayISO();
-      document.getElementById("formEmpCode").value = "";
-      document.getElementById("formEmpName").value = "";
-      document.getElementById("formEmpDept").value = "";
-      document.getElementById("formDocDetail").value = "";
-      document.getElementById("formEditModeBadge").classList.add("hidden");
-    }
-
-    function renderFormsArchiveView() {
-      const dl = document.getElementById("formEmpCodeList");
-      if (dl) {
-        dl.innerHTML = appState.employees.map(e => `<option value="${escHtml(e.code)}">${escHtml(e.name)} (${escHtml(e.site)})</option>`).join("");
-      }
-
-      const cAll = appState.formDocs.length;
-      const c1 = appState.formDocs.filter(d => d.folderSite === "GMT1").length;
-      const c2 = appState.formDocs.filter(d => d.folderSite === "GMT2").length;
-      const elAll = document.getElementById("folderCountALL");
-      const el1 = document.getElementById("folderCountGMT1");
-      const el2 = document.getElementById("folderCountGMT2");
-      if (elAll) elAll.textContent = cAll;
-      if (el1) el1.textContent = c1;
-      if (el2) el2.textContent = c2;
-
-      const labelEl = document.getElementById("activeFormFolderLabel");
-      if (labelEl) {
-        labelEl.textContent = appState.formFolderFilter === "ALL"
-          ? "ทุกโฟลเดอร์ (GMT1 + GMT2)"
-          : `โฟลเดอร์ ${appState.formFolderFilter}`;
-      }
-
-      const docs = getFilteredFormDocs();
-      const tbody = document.getElementById("formsArchiveTableBody");
-      if (!tbody) return;
-
-      tbody.innerHTML = docs.length
-        ? docs.map(d => {
-          const statusCls = d.status === "อนุมัติแล้ว"
-            ? "bg-emerald-100 text-emerald-800"
-            : (d.status === "ไม่อนุมัติ" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800");
-          const folderCls = d.folderSite === "GMT1" ? "bg-sky-100 text-sky-800" : "bg-purple-100 text-purple-800";
-          return `
-            <tr class="hover:bg-purple-50/40">
-              <td class="py-2.5 px-3 font-mono font-bold text-slate-800">${escHtml(d.docNo)}</td>
-              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${folderCls}">📂 ${escHtml(d.folderSite)}</span></td>
-              <td class="py-2.5 px-3">${escHtml(d.docDate)}</td>
-              <td class="py-2.5 px-3 font-medium">${escHtml(d.docType)}</td>
-              <td class="py-2.5 px-3">${escHtml(d.empCode)} - ${escHtml(d.empName)}</td>
-              <td class="py-2.5 px-3 max-w-xs truncate" title="${escHtml(d.detail)}">${escHtml(d.detail)}</td>
-              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusCls}">${escHtml(d.status)}</span></td>
-              <td class="py-2.5 px-3 text-right space-x-2 whitespace-nowrap">
-                <button type="button" onclick="openSingleFormPrint('${escHtml(d.id)}')" class="bg-purple-100 hover:bg-purple-200 text-purple-900 px-2.5 py-1 rounded-lg font-semibold transition">🖨️ พิมพ์ใบฟอร์ม</button>
-                <button type="button" onclick="editFormDocument('${escHtml(d.id)}')" class="text-sky-700 hover:underline font-medium">แก้ไข</button>
-                <button type="button" onclick="deleteFormDocument('${escHtml(d.id)}')" class="text-rose-600 hover:underline font-medium">ลบ</button>
-              </td>
-            </tr>
-          `;
-        }).join("")
-        : `<tr><td colspan="8" class="py-6 text-center text-slate-400">ยังไม่มีเอกสารในโฟลเดอร์นี้</td></tr>`;
-    }
-
-    function buildSingleFormHtml(doc) {
-      return `
-        <div class="border-2 border-slate-800 p-6 rounded-lg space-y-5 bg-white text-slate-900">
-          <div class="flex items-start justify-between border-b-2 border-slate-800 pb-3">
-            <div>
-              <div class="text-lg font-extrabold tracking-wide">แบบฟอร์มคำร้อง / บันทึกเอกสารฝ่ายบุคคล</div>
-              <div class="text-xs text-slate-600">GMT Attendance & HR Document Management (${escHtml(doc.folderSite)})</div>
-            </div>
-            <div class="text-right text-xs space-y-0.5">
-              <div><strong>เลขที่เอกสาร:</strong> ${escHtml(doc.docNo)}</div>
-              <div><strong>โฟลเดอร์ไซต์:</strong> ${escHtml(doc.folderSite)}</div>
-              <div><strong>วันที่เอกสาร:</strong> ${escHtml(doc.docDate)}</div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded border border-slate-300">
-            <div><strong>ประเภทแบบฟอร์ม:</strong> ${escHtml(doc.docType)}</div>
-            <div><strong>สถานะเอกสาร:</strong> ${escHtml(doc.status)}</div>
-            <div><strong>รหัสพนักงาน:</strong> ${escHtml(doc.empCode)}</div>
-            <div><strong>ชื่อ-นามสกุล:</strong> ${escHtml(doc.empName)}</div>
-            <div class="col-span-2"><strong>แผนก / ตำแหน่ง:</strong> ${escHtml(doc.empDept || "-")}</div>
-          </div>
-
-          <div class="space-y-1.5">
-            <div class="text-xs font-bold text-slate-700">รายละเอียดคำร้อง / เหตุผล:</div>
-            <div class="min-h-[96px] p-3.5 border border-slate-300 rounded text-xs leading-relaxed whitespace-pre-wrap">${escHtml(doc.detail)}</div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-4 pt-8 text-center text-xs">
-            <div class="space-y-6">
-              <div class="border-b border-dotted border-slate-600 mx-4"></div>
-              <div>ผู้ยื่นคำร้อง (${escHtml(doc.empName)})<br/>วันที่ ____/____/______</div>
-            </div>
-            <div class="space-y-6">
-              <div class="border-b border-dotted border-slate-600 mx-4"></div>
-              <div>หัวหน้างาน / ผู้ตรวจสอบ<br/>วันที่ ____/____/______</div>
-            </div>
-            <div class="space-y-6">
-              <div class="border-b border-dotted border-slate-600 mx-4"></div>
-              <div>ฝ่ายบุคคล (HR) / ผู้อนุมัติ<br/>วันที่ ____/____/______</div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function openSingleFormPrint(id) {
-      const doc = appState.formDocs.find(x => x.id === id);
-      if (!doc) return;
-      const html = buildSingleFormHtml(doc);
-      document.getElementById("singleFormPrintContent").innerHTML = html;
-      document.getElementById("printArea").innerHTML = html;
-      document.getElementById("singleFormPrintModal").classList.remove("hidden");
-    }
-
-    function closeSingleFormPrintModal() {
-      document.getElementById("singleFormPrintModal").classList.add("hidden");
-    }
-
-    function triggerPrintSingleForm() {
-      const pa = document.getElementById("printArea");
-      pa.classList.remove("hidden");
-      window.print();
-      setTimeout(() => pa.classList.add("hidden"), 500);
-    }
-
-    function exportFormsToPdfPrint() {
-      const docs = getFilteredFormDocs();
-      const folderTitle = appState.formFolderFilter === "ALL" ? "ทุกโฟลเดอร์ (GMT1 + GMT2)" : `โฟลเดอร์ ${appState.formFolderFilter}`;
-      const rowsHtml = docs.map((d, i) => `
-        <tr>
-          <td style="border:1px solid #cbd5e1;padding:6px;">${i + 1}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px;">${escHtml(d.docNo)}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px;">${escHtml(d.folderSite)}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px;">${escHtml(d.docDate)}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px;">${escHtml(d.docType)}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px;">${escHtml(d.empCode)} - ${escHtml(d.empName)}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px;">${escHtml(d.detail)}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px;">${escHtml(d.status)}</td>
-        </tr>
-      `).join("");
-
-      const pa = document.getElementById("printArea");
-      pa.innerHTML = `
-        <div style="font-family:'Sarabun',sans-serif;color:#0f172a;">
-          <h2 style="font-size:16px;font-weight:bold;margin-bottom:4px;">ทะเบียนจัดเก็บแบบฟอร์มเอกสาร — ${escHtml(folderTitle)}</h2>
-          <p style="font-size:11px;color:#475569;margin-bottom:12px;">พิมพ์เมื่อวันที่ ${todayISO()} | จำนวนทั้งหมด ${docs.length} ฉบับ</p>
-          <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:left;">
-            <thead>
-              <tr style="background:#f1f5f9;">
-                <th style="border:1px solid #cbd5e1;padding:6px;">#</th>
-                <th style="border:1px solid #cbd5e1;padding:6px;">เลขที่เอกสาร</th>
-                <th style="border:1px solid #cbd5e1;padding:6px;">โฟลเดอร์</th>
-                <th style="border:1px solid #cbd5e1;padding:6px;">วันที่</th>
-                <th style="border:1px solid #cbd5e1;padding:6px;">ประเภท</th>
-                <th style="border:1px solid #cbd5e1;padding:6px;">พนักงาน</th>
-                <th style="border:1px solid #cbd5e1;padding:6px;">รายละเอียด</th>
-                <th style="border:1px solid #cbd5e1;padding:6px;">สถานะ</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        </div>
-      `;
-      pa.classList.remove("hidden");
-      window.print();
-      setTimeout(() => pa.classList.add("hidden"), 500);
-    }
-
-    function exportFormsToXlsx() {
-      if (!window.XLSX) return;
-      const docs = getFilteredFormDocs();
-      const rows = docs.map(d => ({
-        "เลขที่เอกสาร": d.docNo,
-        "โฟลเดอร์ไซต์": d.folderSite,
-        "วันที่เอกสาร": d.docDate,
-        "ประเภทแบบฟอร์ม": d.docType,
-        "รหัสพนักงาน": d.empCode,
-        "ชื่อ-นามสกุล": d.empName,
-        "แผนก": d.empDept || "",
-        "รายละเอียด": d.detail,
-        "สถานะ": d.status
-      }));
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(rows);
-      XLSX.utils.book_append_sheet(wb, ws, "Forms_Archive");
-      XLSX.writeFile(wb, `Forms_Archive_${appState.formFolderFilter}_${todayISO()}.xlsx`);
-      showToast("Export ไฟล์ .xlsx คลังแบบฟอร์มเรียบร้อยแล้ว");
-    }
-
-    function exportFormsToCsv() {
-      const docs = getFilteredFormDocs();
-      const rows = docs.map(d => ({
-        "เลขที่เอกสาร": d.docNo,
-        "โฟลเดอร์ไซต์": d.folderSite,
-        "วันที่เอกสาร": d.docDate,
-        "ประเภทแบบฟอร์ม": d.docType,
-        "รหัสพนักงาน": d.empCode,
-        "ชื่อ-นามสกุล": d.empName,
-        "แผนก": d.empDept || "",
-        "รายละเอียด": d.detail,
-        "สถานะ": d.status
-      }));
-      const headers = Object.keys(rows[0] || { "เลขที่เอกสาร": "" });
-      const csvLines = [
-        headers.join(","),
-        ...rows.map(r => headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","))
-      ];
-      const blob = new Blob(["\ufeff" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Forms_Archive_${appState.formFolderFilter}_${todayISO()}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast("Export ไฟล์ .csv คลังแบบฟอร์มเรียบร้อยแล้ว");
-    }
-
-    function downloadFormTemplateExcel() {
-      if (!window.XLSX) return;
-      const sample = [{
-        "เลขที่เอกสาร": "DOC-2026-010",
-        "โฟลเดอร์ไซต์": "GMT1",
-        "วันที่เอกสาร": todayISO(),
-        "ประเภทแบบฟอร์ม": "ใบคำร้องขอทำ OT",
-        "รหัสพนักงาน": "100101",
-        "ชื่อ-นามสกุล": "นางสาวสมหญิง ใจดี",
-        "แผนก": "PRODUCTION",
-        "รายละเอียด": "ขอทำ OT 2 ชั่วโมง",
-        "สถานะ": "รออนุมัติ"
-      }];
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(sample);
-      XLSX.utils.book_append_sheet(wb, ws, "Template");
-      XLSX.writeFile(wb, "Form_Archive_Template.xlsx");
-    }
-
-    function handleFormExcelImport(event) {
-      const file = event.target.files?.[0];
-      if (!file || !window.XLSX) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        const wb = XLSX.read(e.target.result, { type: "array", cellDates: true });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-        let imported = 0;
-
-        rows.forEach((r, idx) => {
-          const docNo = String(r["เลขที่เอกสาร"] || r["doc_no"] || `DOC-IMP-${Date.now()}-${idx}`).trim();
-          const folderRaw = String(r["โฟลเดอร์ไซต์"] || r["ไซต์"] || r["site"] || "GMT1").trim().toUpperCase();
-          const folderSite = folderRaw === "GMT2" ? "GMT2" : "GMT1";
-          const docType = String(r["ประเภทแบบฟอร์ม"] || r["type"] || "เอกสารอื่นๆ").trim();
-          const rawDate = r["วันที่เอกสาร"] || r["date"] || todayISO();
-          const docDate = rawDate instanceof Date
-            ? new Date(rawDate.getTime() - rawDate.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-            : String(rawDate).slice(0, 10);
-          const empCode = String(r["รหัสพนักงาน"] || r["code"] || "").trim();
-          const empName = String(r["ชื่อ-นามสกุล"] || r["name"] || "").trim();
-          const empDept = String(r["แผนก"] || r["dept"] || "").trim();
-          const detail = String(r["รายละเอียด"] || r["detail"] || "").trim();
-          const status = String(r["สถานะ"] || r["status"] || "รออนุมัติ").trim();
-
-          if (!empCode && !empName && !detail) return;
-          appState.formDocs.unshift({
-            id: "fdoc-imp-" + Date.now() + "-" + idx,
-            docNo,
-            folderSite,
-            docType,
-            docDate,
-            empCode,
-            empName,
-            empDept,
-            detail,
-            status
-          });
-          imported++;
-        });
-
-        saveJSON(STORAGE_KEYS.formDocs, appState.formDocs);
-        renderFormsArchiveView();
-        event.target.value = "";
-        showToast(`นำเข้าเอกสารเข้าคลังแบบฟอร์มสำเร็จ ${imported} รายการ`);
-      };
-      reader.readAsArrayBuffer(file);
-    }
-
-    // =========================================================================
-    // 6. OTHER VIEWS & CRUD ACTIONS
+    // 5. VIEWS & CRUD ACTIONS
     // =========================================================================
     function renderAllEmployeesView() {
       const dateStr = getSelectedDate();
@@ -2961,7 +2557,7 @@
     }
 
     // =========================================================================
-    // 7. EXPORT & SUPABASE SYNC
+    // 6. EXPORT & SUPABASE SYNC
     // =========================================================================
     function exportSummaryFiles() {
       const range = getOverallRange();
@@ -3025,7 +2621,7 @@
       updateConnectionStatusUI();
       if (!supabaseClient) {
         renderAll();
-        showToast("ทำงานผ่าน LocalStorage บนเครื่อง");
+        showToast("ทำงานผ่าน LocalStorage บนเครื่อง (ยังไม่ได้ใส่ SUPABASE_ANON_KEY ที่ถูกต้อง)");
         return;
       }
       try {
@@ -3090,6 +2686,36 @@
           saveJSON(STORAGE_KEYS.leaves, appState.leaves);
         }
 
+        if (supabaseClient) {
+          const ovRows = Object.entries(appState.overrides || {}).map(([k, v]) => {
+            const parts = k.split("_");
+            const scanDate = parts[0] || "";
+            const empCode = parts.slice(1).join("_") || "";
+            return {
+              override_key: k,
+              scan_date: scanDate,
+              employee_code: empCode,
+              day_type: v.dayType || null,
+              shift: v.shift || null,
+              time_in: v.timeIn || null,
+              time_out: v.timeOut || null,
+              break_ot: Number(v.breakOt || 0),
+              pre_shift_ot: Number(v.preShiftOt || 0),
+              updated_at: new Date().toISOString()
+            };
+          }).filter(r => r.scan_date && r.employee_code);
+          if (ovRows.length) {
+            await supabaseClient.from("attendance_overrides").upsert(ovRows, { onConflict: "override_key" }).catch(() => {});
+          }
+          const offRows = Object.entries(appState.offdays || {}).map(([d, t]) => ({
+            calendar_date: d,
+            day_type: t
+          })).filter(r => r.calendar_date);
+          if (offRows.length) {
+            await supabaseClient.from("calendar_days").upsert(offRows, { onConflict: "calendar_date" }).catch(() => {});
+          }
+        }
+
         populateDeptDropdown();
         renderAll();
         showToast("ซิงค์ข้อมูลกับ Supabase สำเร็จแล้ว");
@@ -3113,12 +2739,324 @@
       renderRawScansView();
       renderCalendarView();
       renderLeavesView();
-      renderFormsArchiveView();
       renderEmployeesView();
+      renderSharedFormsView();
     }
 
     // =========================================================================
-    // 8. INITIALIZE
+    // 6.5 SHARED FORM REPOSITORY (IndexedDB + Supabase Storage)
+    // =========================================================================
+    const FORMS_META_KEY = "gmt_att_shared_forms_v1";
+    const FORMS_IDB_NAME = "GMT_SharedForms_DB";
+    const FORMS_IDB_STORE = "form_files";
+
+    appState.sharedForms = loadJSON(FORMS_META_KEY, []);
+    appState.formFolderFilter = "ALL";
+
+    function openFormsIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error("IndexedDB not supported"));
+        const req = indexedDB.open(FORMS_IDB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(FORMS_IDB_STORE)) {
+            db.createObjectStore(FORMS_IDB_STORE, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveFormBlobIDB(id, blob, fileName, mimeType) {
+      const db = await openFormsIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(FORMS_IDB_STORE, "readwrite");
+        tx.objectStore(FORMS_IDB_STORE).put({ id, blob, fileName, mimeType });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getFormBlobIDB(id) {
+      const db = await openFormsIDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(FORMS_IDB_STORE, "readonly");
+        const req = tx.objectStore(FORMS_IDB_STORE).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteFormBlobIDB(id) {
+      try {
+        const db = await openFormsIDB();
+        const tx = db.transaction(FORMS_IDB_STORE, "readwrite");
+        tx.objectStore(FORMS_IDB_STORE).delete(id);
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+
+    function setFormFolderFilter(folder) {
+      appState.formFolderFilter = folder;
+      ["ALL", "SHARED", "GMT1", "GMT2"].forEach(f => {
+        const btn = document.getElementById("form-folder-" + f);
+        if (!btn) return;
+        btn.className = f === folder
+          ? "px-3 py-1.5 rounded-xl bg-purple-600 text-white font-semibold transition"
+          : "px-3 py-1.5 rounded-xl bg-purple-50 text-slate-700 hover:bg-purple-100 font-medium transition";
+      });
+      renderSharedFormsView();
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return "0 B";
+      const k = 1024;
+      const sizes = ["B", "KB", "MB", "GB"];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+    }
+
+    async function handleUploadSharedForm(e) {
+      e.preventDefault();
+      const title = document.getElementById("formTitleInput").value.trim();
+      const folder = document.getElementById("formFolderInput").value;
+      const category = document.getElementById("formCategoryInput").value;
+      const desc = document.getElementById("formDescInput").value.trim();
+      const fileInput = document.getElementById("formFileInput");
+      const file = fileInput.files?.[0];
+      if (!title || !file) return;
+
+      const id = "form-" + Date.now();
+      const uploadedAt = new Date().toISOString().slice(0, 10);
+      let publicUrl = "";
+      let storagePath = "";
+
+      try {
+        await saveFormBlobIDB(id, file, file.name, file.type);
+      } catch (err) {
+        console.warn("IDB save error:", err);
+      }
+
+      if (supabaseClient) {
+        try {
+          const ext = file.name.split(".").pop();
+          storagePath = `${folder}/${id}.${ext}`;
+          const { error: upErr } = await supabaseClient.storage
+            .from("form-templates")
+            .upload(storagePath, file, { upsert: true });
+          if (!upErr) {
+            const { data: urlData } = supabaseClient.storage
+              .from("form-templates")
+              .getPublicUrl(storagePath);
+            publicUrl = urlData?.publicUrl || "";
+          }
+          await supabaseClient.from("shared_forms").insert({
+            title,
+            folder,
+            category,
+            description: desc,
+            file_name: file.name,
+            file_size: file.size,
+            mime_type: file.type,
+            storage_path: storagePath,
+            file_url: publicUrl
+          });
+        } catch (sbErr) {
+          console.warn("Supabase form upload skipped:", sbErr);
+        }
+      }
+
+      appState.sharedForms.unshift({
+        id,
+        title,
+        folder,
+        category,
+        desc,
+        fileName: file.name,
+        fileSize: file.size,
+        mimeType: file.type,
+        uploadedAt,
+        publicUrl
+      });
+      saveJSON(FORMS_META_KEY, appState.sharedForms);
+
+      document.getElementById("formTitleInput").value = "";
+      document.getElementById("formDescInput").value = "";
+      fileInput.value = "";
+      renderSharedFormsView();
+      showToast("อัปโหลดแบบฟอร์มเข้าไดร์ฟกลางเรียบร้อยแล้ว");
+    }
+
+    async function resolveFormBlobOrUrl(item) {
+      const idbRec = await getFormBlobIDB(item.id).catch(() => null);
+      if (idbRec && idbRec.blob) {
+        return { blob: idbRec.blob, url: URL.createObjectURL(idbRec.blob), isObjectUrl: true };
+      }
+      if (item.publicUrl) {
+        return { blob: null, url: item.publicUrl, isObjectUrl: false };
+      }
+      return null;
+    }
+
+    async function previewSharedForm(id) {
+      const item = appState.sharedForms.find(x => x.id === id);
+      if (!item) return;
+      const resolved = await resolveFormBlobOrUrl(item);
+      if (!resolved) {
+        showToast("ไม่พบไฟล์ต้นฉบับในเครื่อง กรุณาซิงค์หรืออัปโหลดใหม่");
+        return;
+      }
+
+      const modal = document.getElementById("formPreviewModal");
+      const content = document.getElementById("formPreviewContent");
+      document.getElementById("previewFormTitle").textContent = item.title;
+      document.getElementById("previewFormMeta").textContent = `${item.fileName} (${formatBytes(item.fileSize)}) · โฟลเดอร์: ${item.folder}`;
+
+      document.getElementById("previewDownloadBtn").onclick = () => downloadSharedForm(id);
+      document.getElementById("previewPrintBtn").onclick = () => printSharedForm(id);
+
+      const lower = item.fileName.toLowerCase();
+      if (lower.endsWith(".pdf")) {
+        content.innerHTML = `<iframe src="${resolved.url}" class="w-full h-[65vh] rounded-xl border border-purple-200 bg-white"></iframe>`;
+      } else if (/\.(png|jpg|jpeg|gif|webp)$/.test(lower)) {
+        content.innerHTML = `<div class="flex justify-center"><img src="${resolved.url}" alt="${escHtml(item.title)}" class="max-h-[65vh] rounded-xl shadow" /></div>`;
+      } else if (/\.(xlsx|xls|csv)$/.test(lower) && resolved.blob && window.XLSX) {
+        const buf = await resolved.blob.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const htmlTable = XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[0]]);
+        content.innerHTML = `<div class="bg-white p-4 rounded-xl border border-purple-100 overflow-auto text-xs prose max-w-none">${htmlTable}</div>`;
+      } else {
+        content.innerHTML = `
+          <div class="p-8 text-center space-y-3">
+            <div class="text-4xl">📄</div>
+            <div class="text-sm font-bold text-slate-800">${escHtml(item.fileName)}</div>
+            <p class="text-xs text-slate-500">ไฟล์สกุลนี้ไม่รองรับการแสดงตัวอย่างในหน้าเว็บโดยตรง กรุณากดปุ่ม "⬇ ดาวน์โหลด" ด้านบนเพื่อเปิดไฟล์</p>
+          </div>`;
+      }
+
+      modal.classList.remove("hidden");
+      modal.style.display = "flex";
+    }
+
+    function closeFormPreviewModal() {
+      const modal = document.getElementById("formPreviewModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.style.display = "none";
+      }
+    }
+
+    async function downloadSharedForm(id) {
+      const item = appState.sharedForms.find(x => x.id === id);
+      if (!item) return;
+      const resolved = await resolveFormBlobOrUrl(item);
+      if (!resolved) {
+        showToast("ไม่พบไฟล์สำหรับดาวน์โหลด");
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = resolved.url;
+      a.download = item.fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (resolved.isObjectUrl) setTimeout(() => URL.revokeObjectURL(resolved.url), 5000);
+    }
+
+    async function printSharedForm(id) {
+      const item = appState.sharedForms.find(x => x.id === id);
+      if (!item) return;
+      const resolved = await resolveFormBlobOrUrl(item);
+      if (!resolved) {
+        showToast("ไม่พบไฟล์สำหรับสั่งพิมพ์");
+        return;
+      }
+      const lower = item.fileName.toLowerCase();
+      if (lower.endsWith(".pdf") || /\.(png|jpg|jpeg)$/.test(lower)) {
+        const win = window.open(resolved.url, "_blank");
+        if (win) {
+          win.addEventListener("load", () => {
+            win.focus();
+            win.print();
+          });
+        }
+      } else if (/\.(xlsx|xls|csv)$/.test(lower) && resolved.blob && window.XLSX) {
+        const buf = await resolved.blob.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array" });
+        const htmlTable = XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[0]]);
+        const win = window.open("", "_blank");
+        if (win) {
+          win.document.write(`<html><head><title>${escHtml(item.title)}</title><style>table{border-collapse:collapse;width:100%;font-family:sans-serif;font-size:12px;}td,th{border:1px solid #ccc;padding:4px 6px;}</style></head><body><h3>${escHtml(item.title)}</h3>${htmlTable}</body></html>`);
+          win.document.close();
+          win.focus();
+          win.print();
+        }
+      } else {
+        showToast("ไฟล์ประเภทนี้แนะนำให้ดาวน์โหลดแล้วสั่งพิมพ์จากโปรแกรมต้นฉบับครับ");
+        downloadSharedForm(id);
+      }
+    }
+
+    async function deleteSharedForm(id) {
+      appState.sharedForms = appState.sharedForms.filter(x => x.id !== id);
+      saveJSON(FORMS_META_KEY, appState.sharedForms);
+      await deleteFormBlobIDB(id);
+      renderSharedFormsView();
+      showToast("ลบแบบฟอร์มออกจากไดร์ฟแล้ว");
+    }
+
+    function renderSharedFormsView() {
+      const tbody = document.getElementById("sharedFormsTableBody");
+      const badge = document.getElementById("formStorageBadge");
+      if (!tbody) return;
+
+      const folderFilter = appState.formFolderFilter || "ALL";
+      const lockedSite = getAllowedSiteForRole();
+      const q = (document.getElementById("searchFormInput")?.value || "").trim().toLowerCase();
+
+      const filtered = appState.sharedForms.filter(item => {
+        if (lockedSite && item.folder !== "SHARED" && item.folder !== lockedSite) return false;
+        if (folderFilter !== "ALL" && item.folder !== folderFilter) return false;
+        if (q) {
+          const hay = `${item.title} ${item.category} ${item.fileName} ${item.desc || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (badge) badge.textContent = `${filtered.length} ไฟล์`;
+
+      const folderLabel = f => f === "SHARED" ? "📂 โฟลเดอร์กลาง" : (f === "GMT1" ? "📂 GMT1" : "📂 GMT2");
+
+      tbody.innerHTML = filtered.length
+        ? filtered.map(item => `
+          <tr class="hover:bg-purple-50/40">
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-800">${escHtml(item.title)}</div>
+              ${item.desc ? `<div class="text-[11px] text-slate-500">${escHtml(item.desc)}</div>` : ""}
+            </td>
+            <td class="py-2.5 px-3 font-medium text-purple-800">${folderLabel(item.folder)}</td>
+            <td class="py-2.5 px-3">${escHtml(item.category)}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-mono text-[11px]">${escHtml(item.fileName)}</div>
+              <div class="text-[10px] text-slate-400">${formatBytes(item.fileSize)}</div>
+            </td>
+            <td class="py-2.5 px-3">${escHtml(item.uploadedAt || "-")}</td>
+            <td class="py-2.5 px-3 text-right space-x-1.5 whitespace-nowrap">
+              <button type="button" onclick="previewSharedForm('${escHtml(item.id)}')" class="px-2 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 font-medium">👁️ เปิดดู</button>
+              <button type="button" onclick="downloadSharedForm('${escHtml(item.id)}')" class="px-2 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 font-medium">⬇ โหลด</button>
+              <button type="button" onclick="printSharedForm('${escHtml(item.id)}')" class="px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-medium">🖨️ ปริ้น</button>
+              <button type="button" onclick="deleteSharedForm('${escHtml(item.id)}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium">ลบ</button>
+            </td>
+          </tr>
+        `).join("")
+        : `<tr><td colspan="6" class="py-6 text-center text-slate-400">ยังไม่มีแบบฟอร์มในโฟลเดอร์นี้ — สามารถอัปโหลดไฟล์แบบฟอร์มใหม่ด้านบนได้เลย</td></tr>`;
+    }
+
+    // =========================================================================
+    // 7. INITIALIZE
     // =========================================================================
     (function initApp() {
       const today = todayISO();
@@ -3128,6 +3066,7 @@
       const scanDate = document.getElementById("scanDate");
       const leaveStart = document.getElementById("leaveStart");
       const leaveEnd = document.getElementById("leaveEnd");
+      const roleSel = document.getElementById("userRoleSelect");
 
       if (selDate) selDate.value = today;
       if (startDate) startDate.value = firstDayOfMonthISO(today);
@@ -3135,12 +3074,16 @@
       if (scanDate) scanDate.value = today;
       if (leaveStart) leaveStart.value = today;
       if (leaveEnd) leaveEnd.value = today;
+      if (roleSel) roleSel.value = appState.userRole;
 
-      resetFormDocumentEditor();
+      syncUserSessionUI();
       updateConnectionStatusUI();
-      applySessionAuthUI();
+      applyRolePermissions();
       populateDeptDropdown();
       renderAll();
+      if (!getCurrentSession()) {
+        openLoginModal("admin");
+      }
     })();
   </script>
 </body>
