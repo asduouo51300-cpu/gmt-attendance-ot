@@ -57,9 +57,12 @@
     #sidebar.collapsed {
       width: 4.5rem;
     }
-    #sidebar.collapsed .sidebar-label {
-      display: none;
-    }
+    #sidebar.collapsed .sidebar-label { display: none; }
+    .missing-punch { background:#fee2e2 !important; color:#991b1b !important; font-weight:700; }
+    .late-punch { background:#ffedd5 !important; color:#9a3412 !important; font-weight:700; }
+    .leave-row { background:#fef9c3 !important; }
+    #processingOverlay { display:none; }
+    #processingOverlay.active { display:flex; }
   </style>
 </head>
 <body class="min-h-screen flex text-slate-700">
@@ -168,6 +171,12 @@
           <span>⏱️</span>
           <span class="sidebar-label truncate">บันทึกเวลา & คำนวณ OT</span>
         </button>
+        <button type="button" onclick="switchTab('attendance-log')" id="nav-attendance-log" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-white/70 text-left transition">
+          <span>📋</span><span class="sidebar-label truncate">ประวัติบันทึกเวลา</span>
+        </button>
+        <button type="button" onclick="switchTab('admin-permissions')" id="nav-admin-permissions" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-white/70 text-left transition">
+          <span>🔐</span><span class="sidebar-label truncate">จัดการสิทธิ์ Admin</span>
+        </button>
         <button type="button" onclick="switchTab('rawscans')" id="nav-rawscans" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-white/70 text-left transition">
           <span>📥</span>
           <span class="sidebar-label truncate">เวลาดิบ & Import สแกน</span>
@@ -196,6 +205,15 @@
       <div id="sidebarDbStatus" class="text-emerald-700 truncate mt-0.5">กำลังตรวจสอบการเชื่อมต่อ...</div>
     </div>
   </aside>
+
+  <div id="processingOverlay" class="fixed inset-0 z-[80] items-center justify-center bg-slate-900/25 backdrop-blur-[2px] p-4">
+    <div class="pastel-card w-full max-w-sm p-5 text-center space-y-3">
+      <div class="mx-auto h-9 w-9 rounded-full border-4 border-purple-200 border-t-purple-600 animate-spin"></div>
+      <div id="processingLabel" class="text-sm font-semibold text-slate-700">กำลังประมวลผล...</div>
+      <div class="w-full h-2 rounded-full bg-purple-100 overflow-hidden"><div id="processingBar" class="h-full bg-purple-600 transition-all" style="width:0%"></div></div>
+      <div id="processingPercent" class="text-xs text-slate-500">0%</div>
+    </div>
+  </div>
 
   <!-- Main Column -->
   <div class="flex-1 flex flex-col min-w-0">
@@ -235,7 +253,7 @@
 
       <div id="accessBanner" class="px-4 py-1.5 bg-purple-50/60 border-t border-purple-100 text-xs flex flex-wrap items-center justify-between gap-2">
         <span id="accessBannerText" class="text-slate-600">พร้อมใช้งานทันที</span>
-        <span id="activeContextLabel" class="font-semibold text-purple-800"></span>
+        <span class="flex flex-wrap items-center gap-3"><span id="activeContextLabel" class="font-semibold text-purple-800"></span><span id="lastUpdatedLabel" class="text-[11px] text-slate-500">อัปเดตล่าสุด: -</span></span>
       </div>
     </header>
 
@@ -535,12 +553,7 @@
             <h2 class="text-base font-bold text-slate-800">รายพนักงานทั้งหมด + สถานะรายวัน (วันที่ <span id="allEmpDateLabel">-</span>)</h2>
             <p class="text-xs text-slate-500">แสดงรายชื่อพนักงานทั้งหมดในระบบ แยกสถานะปฏิบัติงาน / มาสาย / ลางาน / ขาดงาน / พ้นสภาพ พร้อมเวลาเข้า-ออก</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <div id="allEmpStatusSummary" class="flex flex-wrap gap-2 text-xs"></div>
-            <button type="button" onclick="exportAllEmployeesXlsx()" class="bg-sky-200 hover:bg-sky-300 text-sky-950 text-xs px-3 py-1.5 rounded-xl font-semibold transition">
-              ⬇ Export .xlsx
-            </button>
-          </div>
+          <div id="allEmpStatusSummary" class="flex flex-wrap gap-2 text-xs"></div>
         </div>
 
         <div class="pastel-card overflow-hidden">
@@ -582,9 +595,6 @@
             <button type="button" onclick="saveAttendanceRecords()" class="bg-emerald-200 hover:bg-emerald-300 text-emerald-950 text-xs px-4 py-2 rounded-xl font-semibold transition">
               บันทึกข้อมูลลงระบบ
             </button>
-            <button type="button" onclick="exportAttendanceDailyXlsx()" class="bg-sky-200 hover:bg-sky-300 text-sky-950 text-xs px-3.5 py-2 rounded-xl font-semibold transition">
-              ⬇ Export .xlsx
-            </button>
           </div>
         </div>
 
@@ -602,6 +612,7 @@
                   <th class="py-3 px-3">สาย (นาที)</th>
                   <th class="py-3 px-3">OT พักเบรค</th>
                   <th class="py-3 px-3">OT ก่อนเข้างาน</th>
+                  <th class="py-3 px-3">ชั่วโมงทำงาน</th>
                   <th class="py-3 px-3">OT 1.0x</th>
                   <th class="py-3 px-3">OT 1.5x</th>
                   <th class="py-3 px-3">OT 3.0x</th>
@@ -611,6 +622,30 @@
               <tbody id="attendanceTableBody" class="divide-y divide-purple-50"></tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <section id="view-attendance-log" class="hidden space-y-4">
+        <div class="pastel-card p-4 space-y-3">
+          <div><h2 class="text-base font-bold">ประวัติบันทึกเวลาและข้อมูลพนักงาน</h2><p class="text-xs text-slate-500">ค้นหาตามช่วงวันที่และพนักงาน • แสดงผู้บันทึก/แก้ไขล่าสุด</p></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-xs">เริ่มวันที่ <input type="date" id="attLogStart" class="border rounded-lg px-2 py-1.5"></label>
+            <label class="text-xs">ถึงวันที่ <input type="date" id="attLogEnd" class="border rounded-lg px-2 py-1.5"></label>
+            <input id="attLogSearch" oninput="renderAttendanceLog()" placeholder="ค้นหารหัสหรือชื่อพนักงาน" class="border rounded-lg px-3 py-1.5 text-xs w-56">
+            <button onclick="renderAttendanceLog()" class="bg-purple-100 text-purple-900 rounded-lg px-3 py-1.5 text-xs">ค้นหา</button>
+          </div>
+        </div>
+        <div class="pastel-card overflow-hidden"><div class="table-scroll overflow-x-auto"><table class="w-full text-xs text-left min-w-[1450px]">
+          <thead class="bg-purple-50 text-slate-700"><tr><th class="p-2">วันที่</th><th class="p-2">Site</th><th class="p-2">รหัส</th><th class="p-2">ชื่อพนักงาน</th><th class="p-2">ประเภทวัน</th><th class="p-2">กะ</th><th class="p-2">เวลาเข้า</th><th class="p-2">เวลาออก</th><th class="p-2">ประเภทลา</th><th class="p-2">ชั่วโมงทำงาน</th><th class="p-2">OT 1.0</th><th class="p-2">OT 1.5</th><th class="p-2">OT 3.0</th><th class="p-2">ผู้บันทึก/แก้ไขล่าสุด</th><th class="p-2">วันที่เวลาแก้ไข</th></tr></thead>
+          <tbody id="attendanceLogBody" class="divide-y divide-purple-50"></tbody>
+        </table></div></div>
+      </section>
+
+      <section id="view-admin-permissions" class="hidden space-y-4">
+        <div class="pastel-card p-4 space-y-3"><h2 class="text-base font-bold">จัดการสิทธิ์การเข้าถึง</h2>
+          <div class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"><b>ข้อจำกัดด้านความปลอดภัย:</b> ไฟล์รุ่นนี้ใช้บัญชีตัวอย่างและ Role ฝั่ง Browser ไม่ใช่การกำหนดสิทธิ์ที่ฐานข้อมูล จึงยังไม่สามารถเปลี่ยนสิทธิ์ผู้ใช้จริงได้จนกว่าจะตั้งค่า Supabase Auth และ RLS Policy ให้ตรงกับตารางผู้ใช้/ไซต์</div>
+          <div class="text-xs text-slate-600">รายการบัญชีที่ฝังอยู่ในไฟล์ปัจจุบัน (ใช้ตรวจสอบเท่านั้น)</div>
+          <div class="overflow-x-auto"><table class="w-full text-xs"><thead class="bg-purple-50"><tr><th class="p-2 text-left">Username</th><th class="p-2 text-left">ชื่อแสดง</th><th class="p-2 text-left">Role</th><th class="p-2 text-left">Site</th></tr></thead><tbody id="permissionAccountsBody"></tbody></table></div>
         </div>
       </section>
 
@@ -627,57 +662,8 @@
               <button type="button" onclick="confirmImportRawScans()" id="confirmRawImportBtn" disabled class="bg-emerald-200 disabled:bg-slate-200 text-emerald-950 disabled:text-slate-400 text-xs px-3.5 py-2 rounded-xl font-semibold transition">
                 ยืนยันนำเข้าลงระบบ (<span id="rawPreviewCount">0</span>)
               </button>
-              <button type="button" onclick="exportRawScanFormTemplate()" class="bg-purple-200 hover:bg-purple-300 text-purple-950 text-xs px-3 py-2 rounded-xl font-semibold transition">
-                📋 Export Form.xlsx
-              </button>
-              <button type="button" onclick="exportRawScansXlsx()" class="bg-sky-200 hover:bg-sky-300 text-sky-950 text-xs px-3 py-2 rounded-xl font-semibold transition">
-                ⬇ Export .xlsx
-              </button>
             </div>
           </div>
-
-          <details open class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 text-xs">
-            <summary class="font-bold text-purple-900 cursor-pointer select-none">
-              📌 Format และโครงสร้างหัวข้อ Excel/CSV ที่ใช้ Import เวลาดิบ (รองรับ 2 รูปแบบ)
-            </summary>
-            <div class="mt-2.5 grid grid-cols-1 lg:grid-cols-2 gap-3">
-              <div class="bg-white rounded-xl p-2.5 border border-purple-100 overflow-x-auto">
-                <div class="font-semibold text-purple-800 mb-1">รูปแบบ A: แบบแยกคอลัมน์วันที่ - เวลาเข้า - เวลาออก (แนะนำ)</div>
-                <table class="w-full text-[11px] text-left border-collapse">
-                  <thead class="bg-purple-50 text-slate-700">
-                    <tr>
-                      <th class="border border-purple-100 px-2 py-1">ชื่อหัวข้อคอลัมน์</th>
-                      <th class="border border-purple-100 px-2 py-1">บังคับ</th>
-                      <th class="border border-purple-100 px-2 py-1">Format / ตัวอย่าง</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr><td class="border border-purple-100 px-2 py-1 font-mono">employee_code (หรือ รหัส)</td><td class="border border-purple-100 px-2 py-1 text-rose-600 font-bold">จำเป็น</td><td class="border border-purple-100 px-2 py-1">Text เช่น <code>4260403</code></td></tr>
-                    <tr><td class="border border-purple-100 px-2 py-1 font-mono">scan_date (หรือ วันที่)</td><td class="border border-purple-100 px-2 py-1 text-rose-600 font-bold">จำเป็น</td><td class="border border-purple-100 px-2 py-1"><code>YYYY-MM-DD</code> เช่น <code>2026-12-14</code></td></tr>
-                    <tr><td class="border border-purple-100 px-2 py-1 font-mono">time_in</td><td class="border border-purple-100 px-2 py-1 text-slate-500">ไม่บังคับ</td><td class="border border-purple-100 px-2 py-1"><code>HH:mm</code> (24 ชม.) เช่น <code>07:25</code></td></tr>
-                    <tr><td class="border border-purple-100 px-2 py-1 font-mono">time_out</td><td class="border border-purple-100 px-2 py-1 text-slate-500">ไม่บังคับ</td><td class="border border-purple-100 px-2 py-1"><code>HH:mm</code> (24 ชม.) เช่น <code>16:35</code></td></tr>
-                  </tbody>
-                </table>
-              </div>
-              <div class="bg-white rounded-xl p-2.5 border border-purple-100 overflow-x-auto">
-                <div class="font-semibold text-purple-800 mb-1">รูปแบบ B: แบบไฟล์ดิบจากเครื่องสแกนนิ้ว/ใบหน้า (รวมวัน-เวลา)</div>
-                <table class="w-full text-[11px] text-left border-collapse">
-                  <thead class="bg-purple-50 text-slate-700">
-                    <tr>
-                      <th class="border border-purple-100 px-2 py-1">ชื่อหัวข้อคอลัมน์</th>
-                      <th class="border border-purple-100 px-2 py-1">บังคับ</th>
-                      <th class="border border-purple-100 px-2 py-1">Format / ตัวอย่าง</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr><td class="border border-purple-100 px-2 py-1 font-mono">รหัส (หรือ code)</td><td class="border border-purple-100 px-2 py-1 text-rose-600 font-bold">จำเป็น</td><td class="border border-purple-100 px-2 py-1">Text เช่น <code>100101</code></td></tr>
-                    <tr><td class="border border-purple-100 px-2 py-1 font-mono">วัน-เวลาสแกน (หรือ datetime)</td><td class="border border-purple-100 px-2 py-1 text-rose-600 font-bold">จำเป็น</td><td class="border border-purple-100 px-2 py-1"><code>YYYY-MM-DD HH:mm</code> เช่น <code>2026-12-14 07:28</code></td></tr>
-                  </tbody>
-                </table>
-                <p class="text-[11px] text-slate-500 mt-1.5">* ระบบจะจับคู่เวลาสแกนแรกสุดเป็น <b>เวลาเข้า</b> และเวลาสแกนสุดท้ายของวันเป็น <b>เวลาออก</b> ให้อัตโนมัติ</p>
-              </div>
-            </div>
-          </details>
 
           <div id="rawImportPreviewBox" class="hidden border border-purple-100 rounded-xl overflow-hidden">
             <div class="bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-900">ตัวอย่างข้อมูลเวลาดิบที่อ่านได้จากไฟล์</div>
@@ -767,9 +753,6 @@
           </div>
           <div class="flex items-center gap-2">
             <input type="month" id="calendarMonthInput" onchange="renderCalendarView()" class="border border-purple-200 bg-white rounded-xl px-2.5 py-1.5 text-xs" />
-            <button type="button" onclick="exportCalendarMonthXlsx()" class="bg-sky-200 hover:bg-sky-300 text-sky-950 text-xs px-3 py-1.5 rounded-xl font-semibold transition">
-              ⬇ Export .xlsx
-            </button>
           </div>
         </div>
 
@@ -789,48 +772,6 @@
 
       <!-- 6. LEAVES VIEW -->
       <section id="view-leaves" class="hidden space-y-4">
-        <div class="pastel-card p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-slate-800">Import / Export ข้อมูลการลางาน (.xlsx / .csv)</h2>
-              <p class="text-xs text-slate-500">ดาวน์โหลดแบบฟอร์มมาตรฐานเพื่อกรอกข้อมูลวันลาจำนวนมาก แล้วนำเข้าสู่ระบบได้ทันที</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="exportLeaveFormTemplate()" class="bg-purple-200 hover:bg-purple-300 text-purple-950 text-xs px-3 py-2 rounded-xl font-semibold transition">
-                📋 Export Form.xlsx
-              </button>
-              <button type="button" onclick="exportLeavesXlsx()" class="bg-sky-200 hover:bg-sky-300 text-sky-950 text-xs px-3 py-2 rounded-xl font-semibold transition">
-                ⬇ Export .xlsx
-              </button>
-              <input type="file" id="leaveExcelInput" accept=".xlsx,.xls,.csv" onchange="handleLeaveExcelFile(event)" class="text-xs border border-purple-200 bg-white rounded-xl px-2.5 py-1.5" />
-            </div>
-          </div>
-
-          <details open class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 text-xs">
-            <summary class="font-bold text-purple-900 cursor-pointer select-none">
-              📌 Format และโครงสร้างหัวข้อ Excel/CSV ที่ใช้ Import วันลา
-            </summary>
-            <div class="mt-2 bg-white rounded-xl p-2.5 border border-purple-100 overflow-x-auto">
-              <table class="w-full text-[11px] text-left border-collapse">
-                <thead class="bg-purple-50 text-slate-700">
-                  <tr>
-                    <th class="border border-purple-100 px-2 py-1">ชื่อหัวข้อคอลัมน์</th>
-                    <th class="border border-purple-100 px-2 py-1">บังคับ</th>
-                    <th class="border border-purple-100 px-2 py-1">Format / ค่าที่รองรับ</th>
-                    <th class="border border-purple-100 px-2 py-1">ตัวอย่าง</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr><td class="border border-purple-100 px-2 py-1 font-mono">รหัส (หรือ employee_code)</td><td class="border border-purple-100 px-2 py-1 text-rose-600 font-bold">จำเป็น</td><td class="border border-purple-100 px-2 py-1">รหัสพนักงานที่มีอยู่ในระบบ</td><td class="border border-purple-100 px-2 py-1 font-mono">4260403</td></tr>
-                  <tr><td class="border border-purple-100 px-2 py-1 font-mono">ประเภทการลา (หรือ leave_type)</td><td class="border border-purple-100 px-2 py-1 text-rose-600 font-bold">จำเป็น</td><td class="border border-purple-100 px-2 py-1">ลาป่วย / ลากิจ / ลาพักร้อน / ลาคลอด/อื่นๆ</td><td class="border border-purple-100 px-2 py-1">ลาป่วย</td></tr>
-                  <tr><td class="border border-purple-100 px-2 py-1 font-mono">วันที่เริ่มลา (หรือ start_date)</td><td class="border border-purple-100 px-2 py-1 text-rose-600 font-bold">จำเป็น</td><td class="border border-purple-100 px-2 py-1"><code>YYYY-MM-DD</code></td><td class="border border-purple-100 px-2 py-1 font-mono">2026-12-14</td></tr>
-                  <tr><td class="border border-purple-100 px-2 py-1 font-mono">วันที่สิ้นสุดลา (หรือ end_date)</td><td class="border border-purple-100 px-2 py-1 text-rose-600 font-bold">จำเป็น</td><td class="border border-purple-100 px-2 py-1"><code>YYYY-MM-DD</code> (ถ้าลา 1 วัน ให้ใส่วันเดียวกับเริ่มลา)</td><td class="border border-purple-100 px-2 py-1 font-mono">2026-12-14</td></tr>
-                  <tr><td class="border border-purple-100 px-2 py-1 font-mono">หมายเหตุ (หรือ note)</td><td class="border border-purple-100 px-2 py-1 text-slate-500">ไม่บังคับ</td><td class="border border-purple-100 px-2 py-1">ข้อความระบุเหตุผล</td><td class="border border-purple-100 px-2 py-1">มีใบรับรองแพทย์</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </details>
-        </div>
         <div class="pastel-card p-4">
           <h2 class="text-base font-bold text-slate-800 mb-3">บันทึกข้อมูลการลางาน</h2>
           <form onsubmit="addLeaveRecord(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
@@ -905,40 +846,8 @@
               <button type="button" onclick="confirmImportEmployees()" id="confirmEmpImportBtn" disabled class="bg-emerald-200 disabled:bg-slate-200 text-emerald-950 disabled:text-slate-400 text-xs px-3.5 py-2 rounded-xl font-semibold transition">
                 ยืนยันอัปเดตรายชื่อ (<span id="empPreviewCount">0</span>)
               </button>
-              <button type="button" onclick="exportEmployeeFormTemplate()" class="bg-purple-200 hover:bg-purple-300 text-purple-950 text-xs px-3 py-2 rounded-xl font-semibold transition">
-                📋 Export Form.xlsx
-              </button>
-              <button type="button" onclick="exportEmployeesXlsx()" class="bg-sky-200 hover:bg-sky-300 text-sky-950 text-xs px-3 py-2 rounded-xl font-semibold transition">
-                ⬇ Export .xlsx
-              </button>
             </div>
           </div>
-
-          <details open class="bg-purple-50/70 border border-purple-200 rounded-xl p-3 text-xs">
-            <summary class="font-bold text-purple-900 cursor-pointer select-none">
-              📌 Format และโครงสร้างหัวข้อ Excel/CSV ที่ใช้ Import รายชื่อพนักงาน
-            </summary>
-            <div class="mt-2 bg-white rounded-xl p-2.5 border border-purple-100 overflow-x-auto">
-              <table class="w-full text-[11px] text-left border-collapse">
-                <thead class="bg-purple-50 text-slate-700">
-                  <tr>
-                    <th class="border border-purple-100 px-2 py-1">ชื่อหัวข้อคอลัมน์</th>
-                    <th class="border border-purple-100 px-2 py-1">บังคับ</th>
-                    <th class="border border-purple-100 px-2 py-1">Format / ค่าที่รองรับ</th>
-                    <th class="border border-purple-100 px-2 py-1">ตัวอย่าง</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr><td class="border border-purple-100 px-2 py-1 font-mono">Section (หรือ site / ไซต์)</td><td class="border border-purple-100 px-2 py-1 text-rose-600 font-bold">จำเป็น</td><td class="border border-purple-100 px-2 py-1">ระบุ <code>GMT1</code> หรือ <code>GMT2</code> เท่านั้น</td><td class="border border-purple-100 px-2 py-1 font-mono">GMT2</td></tr>
-                  <tr><td class="border border-purple-100 px-2 py-1 font-mono">รหัส* (หรือ รหัส / employee_code)</td><td class="border border-purple-100 px-2 py-1 text-rose-600 font-bold">จำเป็น</td><td class="border border-purple-100 px-2 py-1">Text/ตัวเลขไม่ซ้ำกัน (ใช้เป็น Key อัปเดตข้อมูล)</td><td class="border border-purple-100 px-2 py-1 font-mono">4260403</td></tr>
-                  <tr><td class="border border-purple-100 px-2 py-1 font-mono">ชื่อ (หรือ full_name)</td><td class="border border-purple-100 px-2 py-1 text-rose-600 font-bold">จำเป็น</td><td class="border border-purple-100 px-2 py-1">คำนำหน้า + ชื่อ + นามสกุล</td><td class="border border-purple-100 px-2 py-1">นายขจรศักดิ์ บากอง</td></tr>
-                  <tr><td class="border border-purple-100 px-2 py-1 font-mono">Position (หรือ department / แผนก)</td><td class="border border-purple-100 px-2 py-1 text-slate-500">ไม่บังคับ</td><td class="border border-purple-100 px-2 py-1">ชื่อแผนกหรือตำแหน่งงาน</td><td class="border border-purple-100 px-2 py-1">SUB-FOLKLIFT</td></tr>
-                  <tr><td class="border border-purple-100 px-2 py-1 font-mono">วันเริ่มงาน (หรือ start_date)</td><td class="border border-purple-100 px-2 py-1 text-slate-500">ไม่บังคับ</td><td class="border border-purple-100 px-2 py-1"><code>YYYY-MM-DD</code> (เว้นว่างได้)</td><td class="border border-purple-100 px-2 py-1 font-mono">2026-04-20</td></tr>
-                  <tr><td class="border border-purple-100 px-2 py-1 font-mono">วันลาออก (หรือ resign_date)</td><td class="border border-purple-100 px-2 py-1 text-slate-500">ไม่บังคับ</td><td class="border border-purple-100 px-2 py-1"><code>YYYY-MM-DD</code> (เว้นว่างถ้ายังทำงานอยู่)</td><td class="border border-purple-100 px-2 py-1 font-mono">-</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </details>
 
           <div id="empImportPreviewBox" class="hidden border border-purple-100 rounded-xl overflow-hidden">
             <div class="bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-900">ตัวอย่างรายชื่อพนักงานที่พร้อมอัปเดต</div>
@@ -991,6 +900,15 @@
               <label class="block text-xs text-slate-600 mb-1">วันลาออก</label>
               <input type="date" id="empResignDateInput" class="w-full border border-purple-200 bg-white rounded-xl px-2.5 py-2 text-xs" />
             </div>
+            <div>
+              <label class="block text-xs text-slate-600 mb-1">รูปภาพพนักงาน</label>
+              <input type="file" id="empAvatarInput" accept="image/*" onchange="previewEmployeeAvatar(event)" class="w-full text-[11px] file:mr-2 file:rounded-lg file:border-0 file:bg-purple-100 file:px-2 file:py-1.5 file:text-purple-800" />
+              <div class="mt-1 flex items-center gap-2">
+                <img id="empAvatarPreview" class="hidden h-10 w-10 rounded-full border border-purple-200 object-cover" alt="ตัวอย่างรูปพนักงาน" />
+                <span id="empAvatarHint" class="text-[10px] text-slate-500">JPG / PNG / WEBP • ระบบย่อขนาดให้อัตโนมัติ</span>
+                <button type="button" id="removeEmpAvatarBtn" onclick="removeEmployeeAvatar()" class="hidden text-[10px] text-rose-600 hover:underline">ลบรูป</button>
+              </div>
+            </div>
             <div class="flex gap-1.5">
               <button type="submit" class="flex-1 bg-emerald-200 hover:bg-emerald-300 text-emerald-950 text-xs py-2 px-3 rounded-xl font-semibold transition">
                 บันทึก
@@ -1035,12 +953,7 @@
               <h2 class="text-base font-bold text-slate-800">🗂️ ไดร์ฟแบบฟอร์มกลาง (Shared Form Repository)</h2>
               <p class="text-xs text-slate-500">พื้นที่จัดเก็บแบบฟอร์มมาตรฐานและเอกสารต้นฉบับ รองรับเปิดพรีวิว ดาวน์โหลด และสั่งปริ้นจากหน้าเว็บได้ทันที (IndexedDB + Supabase Storage)</p>
             </div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="exportSharedFormsListXlsx()" class="bg-sky-200 hover:bg-sky-300 text-sky-950 text-xs px-3 py-1 rounded-xl font-semibold transition">
-                ⬇ Export รายการไฟล์ .xlsx
-              </button>
-              <span id="formStorageBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-purple-100 text-purple-800">0 ไฟล์</span>
-            </div>
+            <span id="formStorageBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-purple-100 text-purple-800">0 ไฟล์</span>
           </div>
 
           <!-- Folder Tabs -->
@@ -1226,8 +1139,35 @@
       offdays: loadJSON(STORAGE_KEYS.offdays, {}),
       pendingRawImport: [],
       pendingEmpImport: [],
-      charts: {}
+      editingEmployeeAvatar: "",
+      removeEmployeeAvatarFlag: false,
+      charts: {},
+      audit: loadJSON("gmt_att_audit_v1", {})
     };
+
+    function currentActor() { const u=getCurrentSession(); return u ? (u.label || u.username) : "Local user"; }
+    function markUpdated(key, action="แก้ไข") {
+      const entry={actor:currentActor(), at:new Date().toISOString(), action};
+      appState.audit[key]=entry; saveJSON("gmt_att_audit_v1",appState.audit);
+      localStorage.setItem("gmt_att_last_updated_v1",entry.at); refreshLastUpdated();
+    }
+    function refreshLastUpdated() {
+      const el=document.getElementById("lastUpdatedLabel"); if(!el) return;
+      const raw=localStorage.getItem("gmt_att_last_updated_v1");
+      el.textContent="อัปเดตล่าสุด: "+(raw ? new Date(raw).toLocaleString("th-TH") : "ยังไม่มีประวัติ");
+    }
+    function showProcessing(label="กำลังประมวลผล...", percent=0) {
+      const ov=document.getElementById("processingOverlay"); if(!ov) return;
+      ov.classList.add("active"); document.getElementById("processingLabel").textContent=label;
+      document.getElementById("processingBar").style.width=Math.max(0,Math.min(100,percent))+"%";
+      document.getElementById("processingPercent").textContent=Math.round(percent)+"%";
+    }
+    function updateProcessing(percent,label) {
+      if(label) document.getElementById("processingLabel").textContent=label;
+      document.getElementById("processingBar").style.width=Math.max(0,Math.min(100,percent))+"%";
+      document.getElementById("processingPercent").textContent=Math.round(percent)+"%";
+    }
+    function hideProcessing(){document.getElementById("processingOverlay")?.classList.remove("active");}
 
     function showToast(msg) {
       const box = document.getElementById("toastBox");
@@ -1267,8 +1207,9 @@
     }
 
     function switchTab(tabName) {
+      if (tabName === "admin-permissions" && appState.userRole !== "ADMIN_ALL") { showToast("เฉพาะ Admin เท่านั้น"); return; }
       appState.activeTab = tabName;
-      const views = ["dashboard", "all-employees", "attendance", "rawscans", "calendar", "leaves", "employees", "forms"];
+      const views = ["dashboard", "all-employees", "attendance", "attendance-log", "admin-permissions", "rawscans", "calendar", "leaves", "employees", "forms"];
       views.forEach(v => {
         const el = document.getElementById("view-" + v);
         const nav = document.getElementById("nav-" + v);
@@ -1352,7 +1293,9 @@
         appState.userRole = sess.role || "ADMIN_ALL";
         saveJSON(STORAGE_KEYS.role, appState.userRole);
         const roleSel = document.getElementById("userRoleSelect");
+      const logStart=document.getElementById("attLogStart"); const logEnd=document.getElementById("attLogEnd");
         if (roleSel) roleSel.value = appState.userRole;
+      if (logStart) logStart.value=firstDayOfMonthISO(today); if(logEnd) logEnd.value=today;
         if (userLbl) userLbl.textContent = `ผู้ใช้: ${sess.label || sess.username}`;
       } else if (userLbl) {
         userLbl.textContent = "ผู้ใช้: ยังไม่ได้เข้าสู่ระบบ";
@@ -1552,6 +1495,8 @@
       ot1_5 = Number(ot1_5.toFixed(2));
       ot3_0 = Number(ot3_0.toFixed(2));
 
+      let workHours = 0;
+      if (inMin !== null && outMin !== null) { let total=outMin-inMin; if(total<=0) total+=1440; workHours=Number((Math.max(0,total-60)/60).toFixed(2)); }
       const isActive = isEmployeeActiveOnDate(emp, dateStr);
       const isOnLeave = Boolean(leave);
       const hasPunch = Boolean(timeIn || timeOut);
@@ -1588,6 +1533,7 @@
         breakOt,
         preShiftOt,
         lateMinutes,
+        workHours,
         ot1_0,
         ot1_5,
         ot3_0,
@@ -2168,6 +2114,7 @@
       const key = `${dateStr}_${code}`;
       if (!appState.overrides[key]) appState.overrides[key] = {};
       appState.overrides[key][field] = value;
+      markUpdated(key, "แก้ไขบันทึกเวลา");
       saveJSON(STORAGE_KEYS.overrides, appState.overrides);
       renderAll();
     }
@@ -2179,6 +2126,7 @@
         const key = `${dateStr}_${emp.code}`;
         if (!appState.overrides[key]) appState.overrides[key] = {};
         appState.overrides[key].shift = detectShiftFromTimeIn(r.timeIn);
+        markUpdated(key, "ตรวจจับกะอัตโนมัติ");
       });
       saveJSON(STORAGE_KEYS.overrides, appState.overrides);
       renderAll();
@@ -2196,7 +2144,7 @@
       document.getElementById("attendanceTableBody").innerHTML = emps.map(emp => {
         const r = computeRowForEmployee(emp, dateStr);
         return `
-          <tr class="hover:bg-purple-50/40">
+          <tr class="hover:bg-purple-50/40 ${r.isOnLeave ? "leave-row" : ""}">
             <td class="py-2 px-3 font-medium">${escHtml(emp.code)} - ${escHtml(emp.name)}</td>
             <td class="py-2 px-3">${escHtml(emp.site)}</td>
             <td class="py-2 px-3">
@@ -2211,11 +2159,12 @@
                 <option value="night" ${r.shift === "night" ? "selected" : ""}>กะดึก (19:30)</option>
               </select>
             </td>
-            <td class="py-2 px-3"><input type="time" value="${escHtml(r.timeIn)}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','timeIn',this.value)" class="border border-purple-200 bg-white rounded-lg px-1.5 py-1 text-xs" /></td>
-            <td class="py-2 px-3"><input type="time" value="${escHtml(r.timeOut)}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','timeOut',this.value)" class="border border-purple-200 bg-white rounded-lg px-1.5 py-1 text-xs" /></td>
+            <td class="py-2 px-3 ${r.isOnLeave ? "leave-row" : ""}"><input type="time" value="${escHtml(r.timeIn)}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','timeIn',this.value)" class="${!r.timeIn ? "missing-punch" : (r.isLate ? "late-punch" : "")} border border-purple-200 rounded-lg px-1.5 py-1 text-xs" /></td>
+            <td class="py-2 px-3 ${r.isOnLeave ? "leave-row" : ""}"><input type="time" value="${escHtml(r.timeOut)}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','timeOut',this.value)" class="${!r.timeOut ? "missing-punch" : ""} border border-purple-200 rounded-lg px-1.5 py-1 text-xs" /></td>
             <td class="py-2 px-3 ${r.lateMinutes > 0 ? "text-orange-700 font-bold" : ""}">${r.lateMinutes}</td>
             <td class="py-2 px-3"><input type="number" step="0.5" min="0" value="${r.breakOt}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','breakOt',this.value)" class="w-16 border border-purple-200 bg-white rounded-lg px-1.5 py-1 text-xs" /></td>
             <td class="py-2 px-3"><input type="number" step="0.5" min="0" value="${r.preShiftOt}" onchange="updateAttendanceOverride('${escHtml(emp.code)}','preShiftOt',this.value)" class="w-16 border border-purple-200 bg-white rounded-lg px-1.5 py-1 text-xs" /></td>
+            <td class="py-2 px-3 font-semibold">${r.workHours.toFixed(2)}</td>
             <td class="py-2 px-3 font-semibold">${r.ot1_0.toFixed(2)}</td>
             <td class="py-2 px-3 font-semibold text-sky-700">${r.ot1_5.toFixed(2)}</td>
             <td class="py-2 px-3 font-semibold text-rose-700">${r.ot3_0.toFixed(2)}</td>
@@ -2247,6 +2196,7 @@
       const rowObj = { id: "scan-" + Date.now(), code, name: emp.name, site: emp.site, date, timeIn, timeOut, source };
       appState.rawScans = appState.rawScans.filter(s => !(s.code === code && s.date === date));
       appState.rawScans.push(rowObj);
+      markUpdated(`${date}_${code}`, "บันทึกเวลาเข้า/ออก");
       saveJSON(STORAGE_KEYS.rawScans, appState.rawScans);
 
       if (supabaseClient) {
@@ -2269,11 +2219,25 @@
     }
 
     async function deleteRawScan(id) {
+      const old=appState.rawScans.find(s=>s.id===id); if(old) markUpdated(`${old.date}_${old.code}`, "ลบข้อมูลเวลาดิบ");
       appState.rawScans = appState.rawScans.filter(s => s.id !== id);
       saveJSON(STORAGE_KEYS.rawScans, appState.rawScans);
       if (supabaseClient) {
         await supabaseClient.from("raw_scans").delete().eq("id", id);
       }
+      renderAll();
+    }
+
+    async function editRawScan(id) {
+      const row=appState.rawScans.find(s=>s.id===id); if(!row) return;
+      const ti=prompt("แก้ไขเวลาเข้า (HH:MM)",row.timeIn||""); if(ti===null) return;
+      const to=prompt("แก้ไขเวลาออก (HH:MM)",row.timeOut||""); if(to===null) return;
+      row.timeIn=ti.trim(); row.timeOut=to.trim(); markUpdated(`${row.date}_${row.code}`,"แก้ไขเวลาดิบ");
+      saveJSON(STORAGE_KEYS.rawScans,appState.rawScans);
+      if(supabaseClient && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(String(id))) {
+        const {error}=await supabaseClient.from("raw_scans").update({time_in:row.timeIn,time_out:row.timeOut}).eq("id",id);
+        if(error) showToast("แก้ไขในเครื่องแล้ว แต่ Supabase แจ้งข้อผิดพลาด: "+error.message);
+      } else if(supabaseClient) showToast("แก้ไขในเครื่องแล้ว แต่รายการนี้ยังไม่สามารถยืนยันการแก้ไขบน Supabase ได้");
       renderAll();
     }
 
@@ -2292,7 +2256,7 @@
             <td class="py-2 px-3">${escHtml(s.timeIn || "-")}</td>
             <td class="py-2 px-3">${escHtml(s.timeOut || "-")}</td>
             <td class="py-2 px-3">${escHtml(s.source || "scanner")}</td>
-            <td class="py-2 px-3 text-right"><button type="button" onclick="deleteRawScan('${escHtml(s.id)}')" class="text-rose-600 hover:underline">ลบ</button></td>
+            <td class="py-2 px-3 text-right whitespace-nowrap"><button type="button" onclick="editRawScan('${escHtml(s.id)}')" class="text-sky-700 hover:underline mr-2">แก้ไข</button><button type="button" onclick="deleteRawScan('${escHtml(s.id)}')" class="text-rose-600 hover:underline">ลบ</button></td>
           </tr>
         `).join("")
         : `<tr><td colspan="8" class="py-4 text-center text-slate-400">ไม่มีรายการเวลาดิบในวันที่เลือก</td></tr>`;
@@ -2379,10 +2343,13 @@
 
     async function confirmImportRawScans() {
       if (!appState.pendingRawImport.length) return;
+      showProcessing("กำลังนำเข้าข้อมูลเวลาดิบ...", 10);
       const map = new Map(appState.rawScans.map(s => [`${s.date}_${s.code}`, s]));
       appState.pendingRawImport.forEach(item => map.set(`${item.date}_${item.code}`, item));
       appState.rawScans = Array.from(map.values());
+      appState.pendingRawImport.forEach(x=>markUpdated(`${x.date}_${x.code}`,"นำเข้าเวลาดิบ"));
       saveJSON(STORAGE_KEYS.rawScans, appState.rawScans);
+      updateProcessing(55, "จัดเตรียมข้อมูลเสร็จ กำลังส่งข้อมูล...");
 
       if (supabaseClient) {
         const payload = appState.pendingRawImport.map(x => ({
@@ -2395,10 +2362,13 @@
         }));
         const { error } = await supabaseClient.from("raw_scans").insert(payload);
         if (error) {
+          hideProcessing();
           showToast("บันทึก LocalStorage แล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ: " + error.message);
         }
       }
 
+      updateProcessing(100, "นำเข้าข้อมูลเสร็จแล้ว");
+      hideProcessing();
       const count = appState.pendingRawImport.length;
       appState.pendingRawImport = [];
       document.getElementById("rawImportPreviewBox").classList.add("hidden");
@@ -2602,6 +2572,64 @@
       showToast(`อัปเดตรายชื่อพนักงานสำเร็จ ${count} คน`);
     }
 
+    function previewEmployeeAvatar(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        showToast("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
+        event.target.value = "";
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showToast("รูปภาพต้องมีขนาดไม่เกิน 10 MB");
+        event.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = document.getElementById("empAvatarPreview");
+        img.src = reader.result;
+        img.classList.remove("hidden");
+        document.getElementById("empAvatarHint").textContent = file.name;
+        document.getElementById("removeEmpAvatarBtn").classList.remove("hidden");
+        appState.removeEmployeeAvatarFlag = false;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeEmployeeAvatar() {
+      appState.editingEmployeeAvatar = "";
+      appState.removeEmployeeAvatarFlag = true;
+      const input = document.getElementById("empAvatarInput");
+      if (input) input.value = "";
+      const img = document.getElementById("empAvatarPreview");
+      if (img) { img.src = ""; img.classList.add("hidden"); }
+      document.getElementById("empAvatarHint").textContent = "ยังไม่ได้เลือกรูปภาพ";
+      document.getElementById("removeEmpAvatarBtn").classList.add("hidden");
+    }
+
+    function loadImageAsCompressedDataUrl(file, maxSide = 320, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("อ่านไฟล์รูปภาพไม่สำเร็จ"));
+        reader.onload = () => {
+          const image = new Image();
+          image.onerror = () => reject(new Error("ไฟล์รูปภาพไม่ถูกต้อง"));
+          image.onload = () => {
+            const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          image.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
     async function saveEmployeeForm(e) {
       e.preventDefault();
       const internalId = document.getElementById("editEmpInternalId").value;
@@ -2611,16 +2639,26 @@
       const dept = document.getElementById("empDeptInput").value.trim();
       const startDate = document.getElementById("empStartDateInput").value;
       const resignDate = document.getElementById("empResignDateInput").value;
+      const avatarFile = document.getElementById("empAvatarInput").files[0];
+      let avatar = appState.removeEmployeeAvatarFlag ? "" : appState.editingEmployeeAvatar;
+      if (avatarFile) {
+        try {
+          avatar = await loadImageAsCompressedDataUrl(avatarFile);
+        } catch (err) {
+          showToast(err.message || "ประมวลผลรูปภาพไม่สำเร็จ");
+          return;
+        }
+      }
 
       if (internalId) {
         const idx = appState.employees.findIndex(x => x.id === internalId);
-        if (idx >= 0) appState.employees[idx] = { ...appState.employees[idx], code, name, site, dept, startDate, resignDate };
+        if (idx >= 0) appState.employees[idx] = { ...appState.employees[idx], code, name, site, dept, startDate, resignDate, avatar };
       } else {
         const idx = appState.employees.findIndex(x => x.code === code);
         if (idx >= 0) {
-          appState.employees[idx] = { ...appState.employees[idx], name, site, dept, startDate, resignDate };
+          appState.employees[idx] = { ...appState.employees[idx], name, site, dept, startDate, resignDate, avatar };
         } else {
-          appState.employees.push({ id: "emp-" + Date.now(), code, name, site, dept, startDate, resignDate, avatar: "" });
+          appState.employees.push({ id: "emp-" + Date.now(), code, name, site, dept, startDate, resignDate, avatar });
         }
       }
       saveJSON(STORAGE_KEYS.employees, appState.employees);
@@ -2631,7 +2669,8 @@
           full_name: name,
           site,
           department: dept,
-          position: dept
+          position: dept,
+          avatar_url: avatar || null
         }, { onConflict: "employee_code" });
         if (error) {
           showToast("บันทึก LocalStorage แล้ว แต่ส่งขึ้น Supabase ไม่สำเร็จ: " + error.message);
@@ -2654,6 +2693,22 @@
       document.getElementById("empDeptInput").value = emp.dept || "";
       document.getElementById("empStartDateInput").value = emp.startDate || "";
       document.getElementById("empResignDateInput").value = emp.resignDate || "";
+      appState.editingEmployeeAvatar = emp.avatar || "";
+      appState.removeEmployeeAvatarFlag = false;
+      document.getElementById("empAvatarInput").value = "";
+      const avatarPreview = document.getElementById("empAvatarPreview");
+      if (emp.avatar) {
+        avatarPreview.src = emp.avatar;
+        avatarPreview.classList.remove("hidden");
+        document.getElementById("empAvatarHint").textContent = "รูปภาพปัจจุบัน";
+        document.getElementById("removeEmpAvatarBtn").classList.remove("hidden");
+      } else {
+        avatarPreview.src = "";
+        avatarPreview.classList.add("hidden");
+        document.getElementById("empAvatarHint").textContent = "ยังไม่มีรูปภาพ";
+        document.getElementById("removeEmpAvatarBtn").classList.add("hidden");
+      }
+      document.getElementById("empAvatarInput").scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
     async function deleteEmployee(id) {
@@ -2673,6 +2728,13 @@
       document.getElementById("empDeptInput").value = "";
       document.getElementById("empStartDateInput").value = "";
       document.getElementById("empResignDateInput").value = "";
+      appState.editingEmployeeAvatar = "";
+      appState.removeEmployeeAvatarFlag = false;
+      document.getElementById("empAvatarInput").value = "";
+      document.getElementById("empAvatarPreview").src = "";
+      document.getElementById("empAvatarPreview").classList.add("hidden");
+      document.getElementById("empAvatarHint").textContent = "JPG / PNG / WEBP • ระบบย่อขนาดให้อัตโนมัติ";
+      document.getElementById("removeEmpAvatarBtn").classList.add("hidden");
     }
 
     function renderEmployeesView() {
@@ -2680,7 +2742,7 @@
       document.getElementById("empMasterCountLabel").textContent = `${emps.length} คน`;
       document.getElementById("employeesMasterBody").innerHTML = emps.map(emp => `
         <tr class="hover:bg-purple-50/40">
-          <td class="py-2 px-3"><div class="w-7 h-7 rounded-full bg-purple-100 text-purple-800 flex items-center justify-center font-bold text-[10px]">${escHtml(emp.name.slice(0, 2))}</div></td>
+          <td class="py-2 px-3">${emp.avatar ? `<img src="${escHtml(emp.avatar)}" alt="รูป ${escHtml(emp.name)}" class="h-9 w-9 rounded-full object-cover border border-purple-200">` : `<div class="w-9 h-9 rounded-full bg-purple-100 text-purple-800 flex items-center justify-center font-bold text-[10px]">${escHtml(emp.name.slice(0, 2))}</div>`}</td>
           <td class="py-2 px-3 font-mono">${escHtml(emp.code)}</td>
           <td class="py-2 px-3 font-medium">${escHtml(emp.name)}</td>
           <td class="py-2 px-3">${escHtml(emp.site)}</td>
@@ -2756,320 +2818,6 @@
       showToast("ดาวน์โหลดไฟล์สรุป (.xlsx และ .csv) เรียบร้อยแล้ว");
     }
 
-    // =========================================================================
-    // 6.1 EXPORT FORM TEMPLATES (.xlsx) & PER-PAGE DATA EXPORT (.xlsx)
-    // =========================================================================
-    function downloadExcelWorkbook(sheets, fileName) {
-      if (!window.XLSX) {
-        showToast("ไม่พบไลบรารี XLSX กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต");
-        return;
-      }
-      const wb = XLSX.utils.book_new();
-      sheets.forEach(({ name, rows, colWidths }) => {
-        const ws = XLSX.utils.json_to_sheet(rows);
-        if (colWidths) {
-          ws["!cols"] = colWidths.map(w => ({ wch: w }));
-        }
-        XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31));
-      });
-      XLSX.writeFile(wb, fileName);
-      showToast(`ดาวน์โหลดไฟล์ ${fileName} เรียบร้อยแล้ว`);
-    }
-
-    function exportEmployeeFormTemplate() {
-      const sampleRows = [
-        {
-          "Section": "GMT1",
-          "รหัส*": "100105",
-          "ชื่อ": "นายตัวอย่าง ใจดี",
-          "Position": "PRODUCTION",
-          "วันเริ่มงาน": todayISO(),
-          "วันลาออก": ""
-        },
-        {
-          "Section": "GMT2",
-          "รหัส*": "4260405",
-          "ชื่อ": "นางสาวสมศรี รักงาน",
-          "Position": "SUB-FOLKLIFT",
-          "วันเริ่มงาน": todayISO(),
-          "วันลาออก": ""
-        }
-      ];
-      const guideRows = [
-        { "หัวข้อคอลัมน์": "Section", "จำเป็น": "ใช่", "คำอธิบาย": "ระบุ GMT1 หรือ GMT2 เท่านั้น" },
-        { "หัวข้อคอลัมน์": "รหัส*", "จำเป็น": "ใช่", "คำอธิบาย": "รหัสพนักงานไม่ซ้ำกัน (ใช้จับคู่ตอนอัปเดต)" },
-        { "หัวข้อคอลัมน์": "ชื่อ", "จำเป็น": "ใช่", "คำอธิบาย": "ชื่อ-นามสกุลพนักงาน" },
-        { "หัวข้อคอลัมน์": "Position", "จำเป็น": "ไม่", "คำอธิบาย": "แผนก หรือ ตำแหน่งงาน" },
-        { "หัวข้อคอลัมน์": "วันเริ่มงาน", "จำเป็น": "ไม่", "คำอธิบาย": "รูปแบบ YYYY-MM-DD เช่น 2026-12-14" },
-        { "หัวข้อคอลัมน์": "วันลาออก", "จำเป็น": "ไม่", "คำอธิบาย": "รูปแบบ YYYY-MM-DD (เว้นว่างถ้ายังไม่ลาออก)" }
-      ];
-      downloadExcelWorkbook(
-        [
-          { name: "Employees_Template", rows: sampleRows, colWidths: [12, 14, 26, 20, 15, 15] },
-          { name: "Format_Guide", rows: guideRows, colWidths: [18, 10, 48] }
-        ],
-        "Form_Import_Employees.xlsx"
-      );
-    }
-
-    function exportRawScanFormTemplate() {
-      const d = getSelectedDate();
-      const formatARows = [
-        { "employee_code": "100101", "scan_date": d, "time_in": "07:25", "time_out": "16:35" },
-        { "employee_code": "4260403", "scan_date": d, "time_in": "19:20", "time_out": "04:35" }
-      ];
-      const formatBRows = [
-        { "รหัส": "100101", "วัน-เวลาสแกน": `${d} 07:25` },
-        { "รหัส": "100101", "วัน-เวลาสแกน": `${d} 16:35` }
-      ];
-      const guideRows = [
-        { "รูปแบบ": "แบบ A (แยกเข้า-ออก)", "คอลัมน์": "employee_code, scan_date, time_in, time_out", "ตัวอย่าง": `100101 | ${d} | 07:25 | 16:35` },
-        { "รูปแบบ": "แบบ B (เครื่องสแกน)", "คอลัมน์": "รหัส, วัน-เวลาสแกน", "ตัวอย่าง": `100101 | ${d} 07:25` }
-      ];
-      downloadExcelWorkbook(
-        [
-          { name: "Format_A_InOut", rows: formatARows, colWidths: [18, 15, 12, 12] },
-          { name: "Format_B_MachineLog", rows: formatBRows, colWidths: [16, 24] },
-          { name: "Format_Guide", rows: guideRows, colWidths: [22, 40, 34] }
-        ],
-        "Form_Import_RawScans.xlsx"
-      );
-    }
-
-    function exportLeaveFormTemplate() {
-      const d = getSelectedDate();
-      const sampleRows = [
-        {
-          "รหัส": "100101",
-          "ประเภทการลา": "ลาป่วย",
-          "วันที่เริ่มลา": d,
-          "วันที่สิ้นสุดลา": d,
-          "หมายเหตุ": "มีใบรับรองแพทย์"
-        },
-        {
-          "รหัส": "4260403",
-          "ประเภทการลา": "ลากิจ",
-          "วันที่เริ่มลา": d,
-          "วันที่สิ้นสุดลา": d,
-          "หมายเหตุ": "ติดต่อราชการ"
-        }
-      ];
-      const guideRows = [
-        { "หัวข้อคอลัมน์": "รหัส", "จำเป็น": "ใช่", "คำอธิบาย": "รหัสพนักงานที่มีในฐานข้อมูล" },
-        { "หัวข้อคอลัมน์": "ประเภทการลา", "จำเป็น": "ใช่", "คำอธิบาย": "ลาป่วย / ลากิจ / ลาพักร้อน / ลาคลอด/อื่นๆ" },
-        { "หัวข้อคอลัมน์": "วันที่เริ่มลา", "จำเป็น": "ใช่", "คำอธิบาย": "รูปแบบ YYYY-MM-DD" },
-        { "หัวข้อคอลัมน์": "วันที่สิ้นสุดลา", "จำเป็น": "ใช่", "คำอธิบาย": "รูปแบบ YYYY-MM-DD" },
-        { "หัวข้อคอลัมน์": "หมายเหตุ", "จำเป็น": "ไม่", "คำอธิบาย": "ระบุเหตุผลเพิ่มเติม" }
-      ];
-      downloadExcelWorkbook(
-        [
-          { name: "Leaves_Template", rows: sampleRows, colWidths: [14, 18, 15, 15, 30] },
-          { name: "Format_Guide", rows: guideRows, colWidths: [18, 10, 48] }
-        ],
-        "Form_Import_Leaves.xlsx"
-      );
-    }
-
-    async function handleLeaveExcelFile(event) {
-      const file = event.target.files?.[0];
-      if (!file || !window.XLSX) return;
-      const reader = new FileReader();
-      reader.onload = async e => {
-        const wb = XLSX.read(e.target.result, { type: "array", cellDates: true });
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
-        const fmtDate = v => {
-          if (!v) return "";
-          if (v instanceof Date && !Number.isNaN(v.getTime())) {
-            const off = v.getTimezoneOffset() * 60000;
-            return new Date(v.getTime() - off).toISOString().slice(0, 10);
-          }
-          return String(v).slice(0, 10);
-        };
-
-        let added = 0;
-        rows.forEach((r, i) => {
-          const code = String(r["รหัส"] || r["employee_code"] || r["code"] || "").trim();
-          const leaveType = String(r["ประเภทการลา"] || r["leave_type"] || "ลากิจ").trim();
-          const startDate = fmtDate(r["วันที่เริ่มลา"] || r["start_date"]);
-          const endDate = fmtDate(r["วันที่สิ้นสุดลา"] || r["end_date"]) || startDate;
-          const note = String(r["หมายเหตุ"] || r["note"] || "").trim();
-          const emp = appState.employees.find(x => x.code === code);
-          if (!emp || !startDate) return;
-          if (appState.selectedSite !== "ALL" && emp.site !== appState.selectedSite) return;
-
-          appState.leaves.unshift({
-            id: `lv-imp-${Date.now()}-${i}`,
-            code,
-            name: emp.name,
-            site: emp.site,
-            leaveType,
-            startDate,
-            endDate: endDate < startDate ? startDate : endDate,
-            note
-          });
-          added++;
-        });
-
-        saveJSON(STORAGE_KEYS.leaves, appState.leaves);
-        event.target.value = "";
-        renderAll();
-        showToast(`นำเข้าข้อมูลวันลาสำเร็จ ${added} รายการ`);
-      };
-      reader.readAsArrayBuffer(file);
-    }
-
-    function exportAllEmployeesXlsx() {
-      const dateStr = getSelectedDate();
-      const range = getOverallRange();
-      const emps = getFilteredEmployees();
-      const overall = computeOverallData(range.start, range.end, emps);
-      const ovMap = new Map(overall.individuals.map(i => [i.code, i]));
-
-      const rows = emps.map(emp => {
-        const r = computeRowForEmployee(emp, dateStr);
-        const ov = ovMap.get(emp.code) || { absent: 0, leave: 0 };
-        return {
-          "รหัสพนักงาน": emp.code,
-          "ชื่อ-นามสกุล": emp.name,
-          "แผนก/ตำแหน่ง": emp.dept || "-",
-          "ไซต์": emp.site,
-          "สถานะการจ้างงาน": emp.resignDate && dateStr > emp.resignDate ? "พ้นสภาพ" : "ปฏิบัติงาน",
-          "สถานะวันนี้": r.statusLabel,
-          "เวลาเข้า": r.timeIn || "-",
-          "เวลาออก": r.timeOut || "-",
-          "ขาดสะสม (Overall)": ov.absent,
-          "ลาสะสม (Overall)": ov.leave,
-          "รวมขาด+ลา": ov.absent + ov.leave
-        };
-      });
-      downloadExcelWorkbook(
-        [{ name: "All_Employees_Status", rows, colWidths: [14, 24, 18, 10, 16, 18, 12, 12, 16, 16, 14] }],
-        `All_Employees_Status_${appState.selectedSite}_${dateStr}.xlsx`
-      );
-    }
-
-    function exportAttendanceDailyXlsx() {
-      const dateStr = getSelectedDate();
-      const emps = getFilteredEmployees().filter(e => isEmployeeActiveOnDate(e, dateStr));
-      const rows = emps.map(emp => {
-        const r = computeRowForEmployee(emp, dateStr);
-        return {
-          "วันที่": dateStr,
-          "รหัสพนักงาน": emp.code,
-          "ชื่อ-นามสกุล": emp.name,
-          "แผนก": emp.dept || "-",
-          "ไซต์": emp.site,
-          "ประเภทวัน": r.dayType === "offday" ? "Offday" : "Normal",
-          "กะทำงาน": r.shift === "night" ? "กะดึก (19:30)" : "กะเช้า (07:30)",
-          "เวลาเข้า": r.timeIn || "-",
-          "เวลาออก": r.timeOut || "-",
-          "สาย (นาที)": r.lateMinutes,
-          "OT พักเบรค (ชม.)": r.breakOt,
-          "OT ก่อนเข้างาน (ชม.)": r.preShiftOt,
-          "OT 1.0x": r.ot1_0,
-          "OT 1.5x": r.ot1_5,
-          "OT 3.0x": r.ot3_0,
-          "สถานะ": r.statusLabel
-        };
-      });
-      downloadExcelWorkbook(
-        [{ name: "Attendance_OT", rows, colWidths: [13, 14, 24, 16, 10, 12, 16, 11, 11, 12, 15, 16, 10, 10, 10, 18] }],
-        `Attendance_OT_${appState.selectedSite}_${dateStr}.xlsx`
-      );
-    }
-
-    function exportRawScansXlsx() {
-      const dateStr = getSelectedDate();
-      const site = appState.selectedSite;
-      const list = appState.rawScans.filter(s => s.date === dateStr && (site === "ALL" || s.site === site));
-      const rows = list.map(s => ({
-        "scan_date": s.date,
-        "employee_code": s.code,
-        "ชื่อ-นามสกุล": s.name || "-",
-        "ไซต์": s.site,
-        "time_in": s.timeIn || "",
-        "time_out": s.timeOut || "",
-        "แหล่งที่มา": s.source || "scanner"
-      }));
-      downloadExcelWorkbook(
-        [{ name: "Raw_Scans", rows: rows.length ? rows : [{ "scan_date": dateStr, "employee_code": "", "ชื่อ-นามสกุล": "ไม่มีข้อมูล", "ไซต์": site, "time_in": "", "time_out": "", "แหล่งที่มา": "" }], colWidths: [14, 16, 24, 10, 12, 12, 14] }],
-        `RawScans_${site}_${dateStr}.xlsx`
-      );
-    }
-
-    function exportCalendarMonthXlsx() {
-      const monthVal = document.getElementById("calendarMonthInput")?.value || getSelectedDate().slice(0, 7);
-      const [y, m] = monthVal.split("-").map(Number);
-      const daysInMonth = new Date(y, m, 0).getDate();
-      const dayNames = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
-      const rows = [];
-      for (let d = 1; d <= daysInMonth; d++) {
-        const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        const dt = new Date(dateStr + "T00:00:00");
-        const dtype = getDayTypeForDate(dateStr);
-        rows.push({
-          "วันที่": dateStr,
-          "วันในสัปดาห์": dayNames[dt.getDay()],
-          "ประเภทวัน": dtype === "offday" ? "Offday (วันหยุด)" : "Normal (วันทำงานปกติ)",
-          "อัตรา OT เริ่มต้น": dtype === "offday" ? "8 ชม.แรก 1.0x / เกิน 8 ชม. 3.0x" : "เกิน 8 ชม. 1.5x"
-        });
-      }
-      downloadExcelWorkbook(
-        [{ name: `Calendar_${monthVal}`, rows, colWidths: [15, 16, 24, 34] }],
-        `Calendar_${monthVal}.xlsx`
-      );
-    }
-
-    function exportLeavesXlsx() {
-      const site = appState.selectedSite;
-      const list = appState.leaves.filter(lv => site === "ALL" || lv.site === site);
-      const rows = list.map(lv => ({
-        "รหัส": lv.code,
-        "ชื่อ-นามสกุล": lv.name || "-",
-        "ไซต์": lv.site,
-        "ประเภทการลา": lv.leaveType,
-        "วันที่เริ่มลา": lv.startDate,
-        "วันที่สิ้นสุดลา": lv.endDate,
-        "หมายเหตุ": lv.note || ""
-      }));
-      downloadExcelWorkbook(
-        [{ name: "Leaves_List", rows: rows.length ? rows : [{ "รหัส": "", "ชื่อ-นามสกุล": "ไม่มีรายการลา", "ไซต์": site, "ประเภทการลา": "", "วันที่เริ่มลา": "", "วันที่สิ้นสุดลา": "", "หมายเหตุ": "" }], colWidths: [14, 24, 10, 16, 15, 15, 28] }],
-        `Leaves_Records_${site}_${todayISO()}.xlsx`
-      );
-    }
-
-    function exportEmployeesXlsx() {
-      const emps = getFilteredEmployees();
-      const rows = emps.map(emp => ({
-        "Section": emp.site,
-        "รหัส*": emp.code,
-        "ชื่อ": emp.name,
-        "Position": emp.dept || "",
-        "วันเริ่มงาน": emp.startDate || "",
-        "วันลาออก": emp.resignDate || ""
-      }));
-      downloadExcelWorkbook(
-        [{ name: "Employees_Master", rows, colWidths: [12, 14, 26, 20, 15, 15] }],
-        `Employees_Master_${appState.selectedSite}_${todayISO()}.xlsx`
-      );
-    }
-
-    function exportSharedFormsListXlsx() {
-      const rows = (appState.sharedForms || []).map(item => ({
-        "ชื่อแบบฟอร์ม": item.title,
-        "โฟลเดอร์": item.folder,
-        "หมวดหมู่": item.category,
-        "ชื่อไฟล์": item.fileName,
-        "ขนาดไฟล์": formatBytes(item.fileSize),
-        "วันที่อัปโหลด": item.uploadedAt || "-",
-        "คำอธิบาย": item.desc || ""
-      }));
-      downloadExcelWorkbook(
-        [{ name: "Shared_Forms", rows: rows.length ? rows : [{ "ชื่อแบบฟอร์ม": "ยังไม่มีไฟล์ในไดร์ฟ" }], colWidths: [28, 14, 24, 26, 12, 15, 30] }],
-        `Shared_Forms_Index_${todayISO()}.xlsx`
-      );
-    }
-
     async function syncAllData() {
       updateConnectionStatusUI();
       if (!supabaseClient) {
@@ -3077,7 +2825,9 @@
         showToast("ทำงานผ่าน LocalStorage บนเครื่อง (ยังไม่ได้ใส่ SUPABASE_ANON_KEY ที่ถูกต้อง)");
         return;
       }
+      showProcessing("กำลังซิงค์ข้อมูลจาก Supabase...", 10);
       try {
+        updateProcessing(35, "กำลังดึงข้อมูลพนักงานและเวลาดิบ...");
         const [empRes, scanRes, leaveRes] = await Promise.all([
           supabaseClient.from("employees").select("*"),
           supabaseClient.from("raw_scans").select("*"),
@@ -3139,6 +2889,7 @@
           saveJSON(STORAGE_KEYS.leaves, appState.leaves);
         }
 
+        updateProcessing(75, "กำลังบันทึกข้อมูลตั้งค่า...");
         if (supabaseClient) {
           const ovRows = Object.entries(appState.overrides || {}).map(([k, v]) => {
             const parts = k.split("_");
@@ -3169,13 +2920,31 @@
           }
         }
 
+        updateProcessing(100, "ซิงค์ข้อมูลเสร็จแล้ว");
         populateDeptDropdown();
         renderAll();
+        hideProcessing();
         showToast("ซิงค์ข้อมูลกับ Supabase สำเร็จแล้ว");
       } catch (err) {
+        hideProcessing();
         showToast("ซิงค์กับ Supabase ไม่สำเร็จ (ใช้ข้อมูล LocalStorage ชั่วคราว): " + err.message);
       }
     }
+
+    function renderAttendanceLog() {
+      const start=document.getElementById("attLogStart")?.value || firstDayOfMonthISO(getSelectedDate());
+      const end=document.getElementById("attLogEnd")?.value || getSelectedDate();
+      const q=(document.getElementById("attLogSearch")?.value||"").trim().toLowerCase();
+      const dates=getDateRangeArray(start,end); const rows=[];
+      dates.forEach(d=>getFilteredEmployees().filter(e=>!q || e.code.toLowerCase().includes(q) || e.name.toLowerCase().includes(q)).forEach(emp=>{
+        const r=computeRowForEmployee(emp,d); const audit=appState.audit[`${d}_${emp.code}`]||{};
+        const leave=appState.leaves.find(l=>l.code===emp.code && l.startDate<=d && l.endDate>=d);
+        rows.push({d,emp,r,audit,leave});
+      }));
+      const body=document.getElementById("attendanceLogBody"); if(!body)return;
+      body.innerHTML=rows.length?rows.map(x=>`<tr class="${x.leave?"leave-row":""}"><td class="p-2">${x.d}</td><td class="p-2">${escHtml(x.emp.site)}</td><td class="p-2">${escHtml(x.emp.code)}</td><td class="p-2">${escHtml(x.emp.name)}</td><td class="p-2">${x.r.dayType==="offday"?"Offday":"Normal"}</td><td class="p-2">${x.r.shift==="night"?"กะดึก":"กะเช้า"}</td><td class="p-2 ${!x.r.timeIn?"missing-punch":x.r.isLate?"late-punch":""}">${escHtml(x.r.timeIn||"ขาดเวลาเข้า")}</td><td class="p-2 ${!x.r.timeOut?"missing-punch":""}">${escHtml(x.r.timeOut||"ขาดเวลาออก")}</td><td class="p-2">${escHtml(x.leave?.leaveType||"-")}</td><td class="p-2">${x.r.workHours.toFixed(2)}</td><td class="p-2">${x.r.ot1_0.toFixed(2)}</td><td class="p-2">${x.r.ot1_5.toFixed(2)}</td><td class="p-2">${x.r.ot3_0.toFixed(2)}</td><td class="p-2">${escHtml(x.audit.actor||"-")}</td><td class="p-2">${x.audit.at?new Date(x.audit.at).toLocaleString("th-TH"):"-"}</td></tr>`).join(""):`<tr><td colspan="15" class="p-5 text-center text-slate-400">ไม่พบข้อมูลในช่วงวันที่เลือก</td></tr>`;
+    }
+    function renderPermissionAccounts(){ const b=document.getElementById("permissionAccountsBody"); if(!b)return; b.innerHTML=DEFAULT_LOGIN_ACCOUNTS.map(a=>`<tr class="border-t"><td class="p-2">${escHtml(a.username)}</td><td class="p-2">${escHtml(a.label)}</td><td class="p-2">${escHtml(a.role)}</td><td class="p-2">${escHtml(a.site)}</td></tr>`).join(""); }
 
     function renderAll() {
       const emps = getFilteredEmployees();
@@ -3194,6 +2963,9 @@
       renderLeavesView();
       renderEmployeesView();
       renderSharedFormsView();
+      renderAttendanceLog();
+      renderPermissionAccounts();
+      refreshLastUpdated();
     }
 
     // =========================================================================
